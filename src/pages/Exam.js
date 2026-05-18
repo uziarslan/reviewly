@@ -739,9 +739,23 @@ function Exam({ isTrial = false }) {
             <div key={currentIndex} className="animate-question-change">
               {/* Question header with counter and tags */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-5 gap-2">
-                <p className="font-inter font-medium text-[#0F172A] text-[16px]">
-                  Question {questionNumber} of {totalQuestions}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-inter font-medium text-[#0F172A] text-[16px]">
+                    Question {questionNumber} of {totalQuestions}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(true)}
+                    disabled={examFrozen}
+                    className="sm:hidden inline-flex items-center gap-1 font-inter text-[13px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-[8px] px-3 py-[4px] hover:bg-[#FEF2F3] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label="Report an issue with this question"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M4 22V4M4 4H17L15 8L17 12H4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Report
+                  </button>
+                </div>
                 <div className="flex items-center gap-2 flex-wrap sm:justify-end">
                   {currentQuestion?.section && (() => {
                     const sectionLabel = (() => {
@@ -773,7 +787,7 @@ function Exam({ isTrial = false }) {
                     type="button"
                     onClick={() => setShowReportModal(true)}
                     disabled={examFrozen}
-                    className="inline-flex items-center gap-1 font-inter text-[13px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-[8px] px-3 py-[4px] hover:bg-[#FEF2F3] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="hidden sm:inline-flex items-center gap-1 font-inter text-[13px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-[8px] px-3 py-[4px] hover:bg-[#FEF2F3] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     aria-label="Report an issue with this question"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
