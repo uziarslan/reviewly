@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../Assets/logo.png';
 import { useAuth } from '../context/AuthContext';
+import { whatsNewAPI } from '../services/api';
 import {
   DashHomeIcon,
   DashAllReviewersIcon,
@@ -31,7 +32,24 @@ function DashNav() {
   const fromLibrary = isExamDetailsPage && new URLSearchParams(location.search).get('from') === 'library';
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [hasUnreadNews, setHasUnreadNews] = useState(false);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    whatsNewAPI
+      .getUnread()
+      .then((r) => {
+        if (alive && r.success) setHasUnreadNews(!!r.hasUnread);
+      })
+      .catch(() => {});
+    const onSeen = () => setHasUnreadNews(false);
+    window.addEventListener('whatsnew:seen', onSeen);
+    return () => {
+      alive = false;
+      window.removeEventListener('whatsnew:seen', onSeen);
+    };
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -112,8 +130,23 @@ function DashNav() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            {/* Profile - desktop only (mobile: shown inside drawer) */}
-            <div className="hidden md:block relative" ref={profileRef}>
+            {/* What's New + Profile - desktop only (mobile: shown inside drawer) */}
+            <div className="hidden md:flex items-center gap-6">
+              <NavLink
+                to="/dashboard/whats-new"
+                className={({ isActive }) =>
+                  `flex items-center gap-1.5 font-inter font-semibold text-sm transition-colors ${
+                    isActive ? 'text-[#6E43B9]' : 'text-[#6C737F] hover:text-[#6E43B9]'
+                  }`
+                }
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${hasUnreadNews ? 'bg-[#F5C518]' : 'bg-transparent'}`}
+                  aria-hidden="true"
+                />
+                <span>What's New</span>
+              </NavLink>
+              <div className="relative" ref={profileRef}>
               <button
                 type="button"
                 aria-label="Profile"
@@ -141,6 +174,7 @@ function DashNav() {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
 
@@ -183,6 +217,19 @@ function DashNav() {
           </button>
         </div>
         <nav className="flex flex-col p-4 gap-0 flex-1">
+          <NavLink
+            to="/dashboard/whats-new"
+            onClick={() => setDrawerOpen(false)}
+            className={({ isActive }) =>
+              `${TAB_CLASS} block py-3 px-2 ${isActive ? TAB_ACTIVE : TAB_INACTIVE}`
+            }
+          >
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${hasUnreadNews ? 'bg-[#F5C518]' : 'bg-transparent'}`}
+              aria-hidden="true"
+            />
+            <span>What's New</span>
+          </NavLink>
           {TABS.map((tab) => renderTab(tab, true))}
         </nav>
         <div className="p-4 mt-auto border-t border-[#F2F4F7]">

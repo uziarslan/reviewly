@@ -147,6 +147,13 @@ export const trialAPI = {
     apiFetch(`/trial-assessment/attempts/${attemptId}/result`),
 };
 
+// ── What's New ──
+export const whatsNewAPI = {
+  list: () => apiFetch("/whats-new"),
+  getUnread: () => apiFetch("/whats-new/unread"),
+  markSeen: () => apiFetch("/whats-new/seen", { method: "POST" }),
+};
+
 // ── Support ──
 export const supportAPI = {
   submitContact: (data) =>

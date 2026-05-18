@@ -14,6 +14,7 @@ import AccountSettings from './pages/AccountSettings';
 import UpdateSubscription from './pages/UpdateSubscription';
 import UpgradeToPremium from './pages/UpgradeToPremium';
 import HelpCenter from './pages/HelpCenter';
+import WhatsNew from './pages/WhatsNew';
 import ExamDetails from './pages/ExamDetails';
 import Exam from './pages/Exam';
 import ExamResultsLoading from './pages/ExamResultsLoading';
@@ -59,6 +60,7 @@ function App() {
         <Route path="/dashboard/settings" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
         <Route path="/dashboard/settings/update-subscription" element={<ProtectedRoute><UpdateSubscription /></ProtectedRoute>} />
         <Route path="/dashboard/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
+        <Route path="/dashboard/whats-new" element={<ProtectedRoute><WhatsNew /></ProtectedRoute>} />
         <Route path="/dashboard/exam/:id/start" element={<ProtectedRoute><Exam /></ProtectedRoute>} />
         <Route path="/dashboard/results/:attemptId" element={<ProtectedRoute><ExamResultsLoading /></ProtectedRoute>} />
         <Route path="/dashboard/review/:attemptId" element={<ProtectedRoute><ExamReview /></ProtectedRoute>} />
