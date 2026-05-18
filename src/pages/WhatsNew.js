@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashNav from '../components/DashNav';
+import SkeletonBlock from '../components/SkeletonBlock';
 import { whatsNewAPI } from '../services/api';
 
 const TYPE_PILL = {
-  new: { label: 'NEW', cls: 'bg-[#06A561]/10 text-[#06A561]' },
-  improved: { label: 'IMPROVED', cls: 'bg-[#FF7300]/10 text-[#FF7300]' },
-  bugfix: { label: 'BUG FIX', cls: 'bg-[#EC4899]/10 text-[#EC4899]' },
+  new: { label: 'NEW', cls: 'bg-[#F3FAF7] text-[#06A561]' },
+  improved: { label: 'IMPROVED', cls: 'bg-[#FFF8F2] text-[#FF7300]' },
+  bugfix: { label: 'BUG FIX', cls: 'bg-[#FEF6FA] text-[#EC4899]' },
 };
 
 function formatDate(iso) {
@@ -33,7 +34,7 @@ export default function WhatsNew() {
       .then((res) => {
         if (alive && res.success) setEntries(res.entries || []);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -43,7 +44,7 @@ export default function WhatsNew() {
     whatsNewAPI
       .markSeen()
       .then(() => window.dispatchEvent(new Event('whatsnew:seen')))
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       alive = false;
@@ -56,11 +57,11 @@ export default function WhatsNew() {
 
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-10 sm:py-14">
         {/* Header */}
-        <div className="max-w-[760px] mx-auto text-center mb-10 sm:mb-12">
-          <h1 className="font-inter font-bold text-[28px] sm:text-[32px] text-[#0F172A]">
+        <div className="max-w-[800px] mx-auto text-center mb-[25px] sm:mb-[40px]">
+          <h1 className="font-inter font-regular text-[28px] sm:text-[40px] text-[#0F172A]">
             What's New
           </h1>
-          <p className="font-inter text-[14px] sm:text-[15px] text-[#6C737F] mt-3 leading-relaxed">
+          <p className="font-inter text-[14px] sm:text-[16px] text-[#0F172A] mt-[10px] leading-relaxed">
             We're continuously improving Reviewly based on feedback, bug
             reports, and how reviewees use the app. Here you'll find new
             features, important fixes, and improvements as Reviewly continues to
@@ -69,11 +70,29 @@ export default function WhatsNew() {
         </div>
 
         {/* Entries */}
-        <div className="max-w-[760px] mx-auto space-y-5 sm:space-y-6">
+        <div className="max-w-[800px] mx-auto space-y-[24px]">
           {loading ? (
-            <p className="font-inter text-[14px] text-[#6C737F] text-center">
-              Loading…
-            </p>
+            <>
+              {[...Array(3)].map((_, idx) => (
+                <article
+                  key={idx}
+                  className="bg-white rounded-[12px] border border-[#EFF0F6] shadow-[0px_1px_8px_0px_#14142B0A] pt-[24px] px-[32px] pb-[32px] animate-pulse"
+                >
+                  <div className="flex items-center gap-[8px] flex-wrap mb-[4px]">
+                    <SkeletonBlock className="h-[18px] w-24" />
+                    <SkeletonBlock className="h-[24px] w-20 rounded-[8px]" />
+                    <SkeletonBlock className="h-[24px] w-36 rounded-[8px]" />
+                  </div>
+                  <SkeletonBlock className="h-[24px] w-2/3 mb-[8px]" />
+                  <SkeletonBlock className="h-[16px] w-full mb-[6px]" />
+                  <SkeletonBlock className="h-[16px] w-full mb-[6px]" />
+                  <SkeletonBlock className="h-[16px] w-[80%]" />
+                  <div className="mt-[24px] rounded-[12px] bg-[#F7F6FC] overflow-hidden">
+                    <SkeletonBlock className="h-[200px] w-full rounded-[12px]" />
+                  </div>
+                </article>
+              ))}
+            </>
           ) : entries.length === 0 ? (
             <div className="bg-white rounded-[16px] border border-[#EDEAF6] px-6 py-12 text-center">
               <p className="font-inter text-[15px] text-[#6C737F]">
@@ -86,42 +105,42 @@ export default function WhatsNew() {
               return (
                 <article
                   key={e._id}
-                  className="bg-white rounded-[16px] border border-[#EDEAF6] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 sm:p-7"
+                  className="bg-white rounded-[12px] border border-[#EFF0F6] shadow-[0px_1px_8px_0px_#14142B0A] pt-[24px] px-[32px] pb-[32px]"
                 >
                   {/* Date + pills row */}
-                  <div className="flex items-center gap-3 flex-wrap mb-3">
-                    <span className="font-inter text-[12px] font-medium tracking-wide text-[#6C737F]">
+                  <div className="flex items-center gap-[8px] flex-wrap mb-[4px]">
+                    <span className="font-inter text-[14px] font-regular tracking-wide text-[#6C737F]">
                       {formatDate(e.date)}
                     </span>
                     <span
-                      className={`font-inter font-semibold text-[11px] leading-none px-2.5 py-1 rounded-full ${pill.cls}`}
+                      className={`font-inter font-regular text-[13px] leading-none px-[12px] py-[4px] rounded-[8px] ${pill.cls}`}
                     >
                       {pill.label}
                     </span>
                     {e.feedbackTag && (
-                      <span className="font-inter font-medium text-[11px] leading-none px-2.5 py-1 rounded-full bg-[#F2F4F7] text-[#6C737F]">
+                      <span className="font-inter font-regular text-[13px] leading-none px-[12px] py-[4px] rounded-[8px] bg-[#F6F6F7] text-[#6C737F]">
                         BASED ON USER FEEDBACK
                       </span>
                     )}
                   </div>
 
                   {/* Title */}
-                  <h2 className="font-inter font-bold text-[18px] sm:text-[19px] text-[#0F172A] mb-2">
+                  <h2 className="font-inter font-medium text-[16px] sm:text-[18px] text-[#0F172A] mb-[4px]">
                     {e.title}
                   </h2>
 
                   {/* Description */}
-                  <p className="font-inter text-[14px] sm:text-[15px] text-[#475467] leading-relaxed whitespace-pre-line">
+                  <p className="font-inter text-[14px] text-[#0F172A] leading-relaxed whitespace-pre-line">
                     {e.description}
                   </p>
 
                   {/* Image */}
                   {e.imageUrl && (
-                    <div className="mt-5 rounded-[12px] bg-[#F7F6FC] border border-[#EDEAF6] p-3 sm:p-4">
+                    <div className="mt-[24px] bg-[#F7F6FC] max-h-[320px] overflow-hidden">
                       <img
                         src={e.imageUrl}
                         alt={e.title}
-                        className="w-full rounded-[8px]"
+                        className="w-full"
                         loading="lazy"
                       />
                     </div>
@@ -133,11 +152,11 @@ export default function WhatsNew() {
         </div>
 
         {/* Footer */}
-        <p className="font-inter text-[14px] text-[#6C737F] text-center mt-12">
+        <p className="font-inter text-[16px] text-[#0F172A] text-center mt-[40px]">
           Have suggestions or spot an issue? Let us know through the{' '}
           <Link
             to="/dashboard/help"
-            className="text-[#6E43B9] font-medium underline underline-offset-2 hover:text-[#5C36A0]"
+            className="text-[#6E43B9] underline underline-offset-2 hover:text-[#5C36A0]"
           >
             Help Center
           </Link>

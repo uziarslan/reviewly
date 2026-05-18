@@ -42,7 +42,7 @@ function DashNav() {
       .then((r) => {
         if (alive && r.success) setHasUnreadNews(!!r.hasUnread);
       })
-      .catch(() => {});
+      .catch(() => { });
     const onSeen = () => setHasUnreadNews(false);
     window.addEventListener('whatsnew:seen', onSeen);
     return () => {
@@ -134,46 +134,42 @@ function DashNav() {
             <div className="hidden md:flex items-center gap-6">
               <NavLink
                 to="/dashboard/whats-new"
-                className={({ isActive }) =>
-                  `flex items-center gap-1.5 font-inter font-semibold text-sm transition-colors ${
-                    isActive ? 'text-[#6E43B9]' : 'text-[#6C737F] hover:text-[#6E43B9]'
-                  }`
-                }
+                className="flex items-center gap-[8px] font-inter font-[800] text-[14px] transition-colors text-[#6E43B9]"
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${hasUnreadNews ? 'bg-[#F5C518]' : 'bg-transparent'}`}
+                  className={`w-[8px] h-[8px] rounded-full ${hasUnreadNews ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
                   aria-hidden="true"
                 />
                 <span>What's New</span>
               </NavLink>
               <div className="relative" ref={profileRef}>
-              <button
-                type="button"
-                aria-label="Profile"
-                aria-expanded={profileOpen}
-                onClick={() => setProfileOpen((o) => !o)}
-                className="w-10 h-10 rounded-full border-2 border-[#6E43B9]/30 bg-gray-100 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-[#6E43B9]/20 transition-shadow"
-              >
-                {user?.profilePic ? (
-                  <img src={user.profilePic} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                ) : (
-                  <span className="text-sm font-semibold text-[#6E43B9]">{initials}</span>
+                <button
+                  type="button"
+                  aria-label="Profile"
+                  aria-expanded={profileOpen}
+                  onClick={() => setProfileOpen((o) => !o)}
+                  className="w-10 h-10 rounded-full border-2 border-[#6E43B9]/30 bg-gray-100 flex items-center justify-center overflow-hidden shrink-0 hover:ring-2 hover:ring-[#6E43B9]/20 transition-shadow"
+                >
+                  {user?.profilePic ? (
+                    <img src={user.profilePic} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="text-sm font-semibold text-[#6E43B9]">{initials}</span>
+                  )}
+                </button>
+                {profileOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-64 py-2 bg-white rounded-lg shadow-lg border border-[#E5E7EB] z-50">
+                    <p className="px-4 py-2 font-inter text-sm text-[#6C737F] truncate" title={user?.email}>
+                      {user?.email || '—'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); handleLogout(); }}
+                      className="w-full px-4 py-2 font-inter font-medium text-sm text-red-600 hover:bg-red-50 text-left transition-colors"
+                    >
+                      Logout
+                    </button>
+                  </div>
                 )}
-              </button>
-              {profileOpen && (
-                <div className="absolute right-0 top-full mt-2 w-64 py-2 bg-white rounded-lg shadow-lg border border-[#E5E7EB] z-50">
-                  <p className="px-4 py-2 font-inter text-sm text-[#6C737F] truncate" title={user?.email}>
-                    {user?.email || '—'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => { setProfileOpen(false); handleLogout(); }}
-                    className="w-full px-4 py-2 font-inter font-medium text-sm text-red-600 hover:bg-red-50 text-left transition-colors"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
               </div>
             </div>
           </div>
@@ -189,17 +185,15 @@ function DashNav() {
       <div
         role="presentation"
         onClick={() => setDrawerOpen(false)}
-        className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ease-out md:hidden ${
-          drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`fixed inset-0 bg-black/50 z-40 transition-opacity duration-300 ease-out md:hidden ${drawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         aria-hidden="true"
       />
 
       {/* Drawer - slides in from right */}
       <div
-        className={`fixed top-0 right-0 h-full w-[280px] max-w-[85vw] z-50 bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-out md:hidden ${
-          drawerOpen ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 h-full w-[280px] max-w-[85vw] z-50 bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-out md:hidden ${drawerOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
         aria-modal="true"
         aria-label="Dashboard navigation"
       >
