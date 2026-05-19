@@ -214,7 +214,7 @@ function DashNav() {
         <nav className="flex flex-col p-4 gap-0 flex-1">
           {TABS.map((tab) => renderTab(tab, true))}
         </nav>
-        <div className="p-4 mt-auto border-t border-[#F2F4F7]">
+        <div className="mt-auto">
           <NavLink
             to="/dashboard/whats-new"
             onClick={() => setDrawerOpen(false)}
@@ -226,7 +226,7 @@ function DashNav() {
             />
             <span>What's New</span>
           </NavLink>
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex items-center gap-3 mb-3 border-t border-[#F2F4F7] p-4">
             <div className="w-10 h-10 rounded-full border-2 border-[#6E43B9]/30 bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
               {user?.profilePic ? (
                 <img src={user.profilePic} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
