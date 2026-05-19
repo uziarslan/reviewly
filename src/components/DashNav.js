@@ -33,6 +33,7 @@ function DashNav() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [hasUnreadNews, setHasUnreadNews] = useState(false);
+  const showUnreadDot = hasUnreadNews;
   const profileRef = useRef(null);
 
   useEffect(() => {
@@ -137,7 +138,7 @@ function DashNav() {
                 className="flex items-center gap-[8px] font-inter font-[800] text-[14px] transition-colors text-[#6E43B9]"
               >
                 <span
-                  className={`w-[8px] h-[8px] rounded-full ${hasUnreadNews ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
+                  className={`w-[8px] h-[8px] rounded-full ${showUnreadDot ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
                   aria-hidden="true"
                 />
                 <span>What's New</span>
@@ -211,22 +212,20 @@ function DashNav() {
           </button>
         </div>
         <nav className="flex flex-col p-4 gap-0 flex-1">
+          {TABS.map((tab) => renderTab(tab, true))}
+        </nav>
+        <div className="p-4 mt-auto border-t border-[#F2F4F7]">
           <NavLink
             to="/dashboard/whats-new"
             onClick={() => setDrawerOpen(false)}
-            className={({ isActive }) =>
-              `${TAB_CLASS} block py-3 px-2 ${isActive ? TAB_ACTIVE : TAB_INACTIVE}`
-            }
+            className="flex items-center gap-[8px] px-2 py-2 mb-3 font-inter font-[800] text-[14px] text-[#6E43B9]"
           >
             <span
-              className={`w-2 h-2 rounded-full shrink-0 ${hasUnreadNews ? 'bg-[#F5C518]' : 'bg-transparent'}`}
+              className={`w-[8px] h-[8px] rounded-full shrink-0 ${showUnreadDot ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
               aria-hidden="true"
             />
             <span>What's New</span>
           </NavLink>
-          {TABS.map((tab) => renderTab(tab, true))}
-        </nav>
-        <div className="p-4 mt-auto border-t border-[#F2F4F7]">
           <div className="flex items-center gap-3 mb-3">
             <div className="w-10 h-10 rounded-full border-2 border-[#6E43B9]/30 bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">
               {user?.profilePic ? (

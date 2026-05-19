@@ -22,6 +22,7 @@ const SprintTaskOverview = () => {
     const [task, setTask] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [fallbackTaskId, setFallbackTaskId] = useState(null);
     const [starting, setStarting] = useState(false);
     const [paywallOpen, setPaywallOpen] = useState(false);
 
@@ -38,7 +39,11 @@ const SprintTaskOverview = () => {
                 const plan = res.data?.sprintPlan;
                 const found = plan?.tasks?.find((t) => t.taskId === taskId);
                 if (!found) {
-                    throw new Error('Task not found');
+                    const nextTaskId = plan?.nextTask?.taskId || null;
+                    if (!cancelled) {
+                        setFallbackTaskId(nextTaskId);
+                    }
+                    throw new Error('This task is no longer part of your current sprint plan.');
                 }
 
                 if (!cancelled) {
@@ -126,13 +131,24 @@ const SprintTaskOverview = () => {
                     <div className="bg-white rounded-[16px] px-6 py-10 text-center">
                         <p className="font-inter font-semibold text-[15px] text-[#1A1A2E] mb-2">Unable to load the task preview.</p>
                         <p className="font-inter text-[13px] text-[#6C737F] mb-4">{error}</p>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/dashboard')}
-                            className="font-inter font-semibold text-[13px] text-[#1A1A2E] bg-[#FFC92A] hover:bg-[#FFB800] px-5 py-2.5 rounded-[10px]"
-                        >
-                            Back to Dashboard
-                        </button>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                            {fallbackTaskId && (
+                                <button
+                                    type="button"
+                                    onClick={() => navigate(`/dashboard/sprint/task/${fallbackTaskId}/overview`)}
+                                    className="font-inter font-semibold text-[13px] text-[#1A1A2E] bg-[#FFC92A] hover:bg-[#FFB800] px-5 py-2.5 rounded-[10px]"
+                                >
+                                    Open Current Task
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={() => navigate('/dashboard')}
+                                className="font-inter font-semibold text-[13px] text-[#1A1A2E] bg-[#F3F4F6] hover:bg-[#E5E7EB] px-5 py-2.5 rounded-[10px]"
+                            >
+                                Back to Dashboard
+                            </button>
+                        </div>
                     </div>
                 </main>
             </div>

@@ -226,9 +226,22 @@ function ExamReview() {
 
               {/* Question header: number + category tags */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 mb-5">
-                <span className="font-inter font-medium text-[#45464E] text-[15px] shrink-0">
-                  Question {questionNumber} of {totalQuestions}
-                </span>
+                <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+                  <span className="font-inter font-medium text-[#45464E] text-[15px] shrink-0">
+                    Question {questionNumber} of {totalQuestions}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(true)}
+                    className="sm:hidden inline-flex items-center gap-1 font-inter text-[12px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-full px-3 py-1 hover:bg-[#FEF2F3] transition-colors"
+                    aria-label="Report an issue with this question"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M4 22V4M4 4H17L15 8L17 12H4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Report
+                  </button>
+                </div>
                 <div className="flex items-center gap-2 flex-wrap sm:ml-auto">
                   {sectionConfig && (
                     <span
@@ -249,7 +262,7 @@ function ExamReview() {
                   <button
                     type="button"
                     onClick={() => setShowReportModal(true)}
-                    className="inline-flex items-center gap-1 font-inter text-[12px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-full px-3 py-1 hover:bg-[#FEF2F3] transition-colors"
+                    className="hidden sm:inline-flex items-center gap-1 font-inter text-[12px] text-[#F0142F] bg-white border border-[#F0142F33] rounded-full px-3 py-1 hover:bg-[#FEF2F3] transition-colors"
                     aria-label="Report an issue with this question"
                   >
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
