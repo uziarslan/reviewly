@@ -147,8 +147,8 @@ export const trialAPI = {
     apiFetch(`/trial-assessment/attempts/${attemptId}/result`),
 };
 
-// ── What's New ──
-export const whatsNewAPI = {
+// ── Announcement entries ──
+export const announcementEntriesAPI = {
   list: () => apiFetch("/whats-new"),
   getUnread: () => apiFetch("/whats-new/unread"),
   markSeen: () => apiFetch("/whats-new/seen", { method: "POST" }),
@@ -201,4 +201,9 @@ export const dashboardAPI = {
     }),
   getTaskReview: (taskId) =>
     apiFetch(`/dashboard/sprint/tasks/${taskId}/review`),
+};
+
+/* ── Announcement banner (public) ───────────── */
+export const announcementAPI = {
+  get: () => apiFetch("/settings/announcement"),
 };

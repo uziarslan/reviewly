@@ -69,16 +69,12 @@ const Home = () => {
                 {/* Stats */}
                 <div className="flex flex-wrap gap-8 sm:gap-[52px]" data-aos="fade-up" data-aos-duration="600" data-aos-delay="200">
                   <div>
-                    <div className="font-inter font-regular text-[20px] sm:text-[24px] text-[#FFC92A] leading-none mb-[4px]">5,900+</div>
-                    <div className="font-inter text-white text-[14px] sm:text-[18px]">CSE Aspirants</div>
+                    <div className="font-inter font-regular text-[20px] sm:text-[24px] text-[#FFC92A] leading-none mb-[4px]">19,500+</div>
+                    <div className="font-inter text-white text-[14px] sm:text-[18px]">CSE Reviewees</div>
                   </div>
                   <div>
-                    <div className="font-inter font-regular text-[20px] sm:text-[24px] text-[#FFC92A] leading-none mb-[4px]">7,300+</div>
-                    <div className="font-inter text-white text-[14px] sm:text-[18px]">Mock Exams Taken</div>
-                  </div>
-                  <div>
-                    <div className="font-inter font-regular text-[20px] sm:text-[24px] text-[#FFC92A] leading-none mb-[4px]">4,350+</div>
-                    <div className="font-inter text-white text-[14px] sm:text-[18px]">Full Mocks Completed</div>
+                    <div className="font-inter font-regular text-[20px] sm:text-[24px] text-[#FFC92A] leading-none mb-[4px]">16,200+</div>
+                    <div className="font-inter text-white text-[14px] sm:text-[18px]">Exam Attempts Completed</div>
                   </div>
                 </div>
               </div>

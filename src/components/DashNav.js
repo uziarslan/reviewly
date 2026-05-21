@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../Assets/logo.png';
 import { useAuth } from '../context/AuthContext';
-import { whatsNewAPI } from '../services/api';
+import { announcementEntriesAPI, announcementAPI } from '../services/api';
 import {
   DashHomeIcon,
   DashAllReviewersIcon,
@@ -10,6 +10,44 @@ import {
   DashSettingsIcon,
   DashHelpCenterIcon,
 } from './Icons';
+
+const A_TAG_RE = /<a\s+href="([^"]+)"[^>]*>(.*?)<\/a>/i;
+
+function AnnouncementContent({ text }) {
+  const match = text.match(A_TAG_RE);
+  if (!match) {
+    return (
+      <p className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-[6px] font-inter text-[13px] text-[#0F172A] text-center">
+        {text}
+      </p>
+    );
+  }
+  const [full, href, linkLabel] = match;
+  const before = text.slice(0, text.indexOf(full)).trim();
+  const after = text.slice(text.indexOf(full) + full.length).trim();
+  const isInternal = href.startsWith('/') || href.includes('reviewly.ph');
+  return (
+    <p className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-[6px] font-inter text-[13px] text-[#0F172A] text-center">
+      {before && <>{before}{' '}</>}
+      {isInternal ? (
+        <Link
+          to={href.replace(/^https?:\/\/[^/]+/, '')}
+          className="font-semibold text-[#6E43B9] hover:underline whitespace-nowrap"
+        >
+          {linkLabel}
+        </Link>
+      ) : (
+        <a
+          href={href}
+          className="font-semibold text-[#6E43B9] hover:underline whitespace-nowrap"
+        >
+          {linkLabel}
+        </a>
+      )}
+      {after && <>{' '}{after}</>}
+    </p>
+  );
+}
 
 const TAB_CLASS =
   'flex items-center gap-2 font-inter font-semibold text-sm py-2 px-1 border-b-[3px] border-transparent transition-colors';
@@ -35,10 +73,12 @@ function DashNav() {
   const [hasUnreadNews, setHasUnreadNews] = useState(false);
   const showUnreadDot = hasUnreadNews;
   const profileRef = useRef(null);
+  const [announcement, setAnnouncement] = useState(null); // null = loading, { text, enabled } | '' when done
+  const showBanner = location.pathname === '/dashboard' || location.pathname === '/dashboard/all-reviewers';
 
   useEffect(() => {
     let alive = true;
-    whatsNewAPI
+    announcementEntriesAPI
       .getUnread()
       .then((r) => {
         if (alive && r.success) setHasUnreadNews(!!r.hasUnread);
@@ -50,6 +90,14 @@ function DashNav() {
       alive = false;
       window.removeEventListener('whatsnew:seen', onSeen);
     };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    announcementAPI.get()
+      .then((r) => { if (alive && r.success) setAnnouncement(r.data); })
+      .catch(() => { if (alive) setAnnouncement({}); });
+    return () => { alive = false; };
   }, []);
 
   const handleLogout = async () => {
@@ -131,7 +179,7 @@ function DashNav() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            {/* What's New + Profile - desktop only (mobile: shown inside drawer) */}
+            {/* Announcement + Profile - desktop only (mobile: shown inside drawer) */}
             <div className="hidden md:flex items-center gap-6">
               <NavLink
                 to="/dashboard/whats-new"
@@ -141,7 +189,7 @@ function DashNav() {
                   className={`w-[8px] h-[8px] rounded-full ${showUnreadDot ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
                   aria-hidden="true"
                 />
-                <span>What's New</span>
+                <span>Announcements</span>
               </NavLink>
               <div className="relative" ref={profileRef}>
                 <button
@@ -181,6 +229,12 @@ function DashNav() {
           </div>
         </div>
       </nav>
+
+      {showBanner && announcement?.enabled && announcement?.text && (
+        <div className="md:sticky md:top-0 md:z-30 w-full bg-[#FFF6DC] border-b border-[#FFE082] animate-[fadeIn_0.3s_ease]">
+          <AnnouncementContent text={announcement.text} />
+        </div>
+      )}
 
       {/* Backdrop - mobile drawer overlay */}
       <div
@@ -224,7 +278,7 @@ function DashNav() {
               className={`w-[8px] h-[8px] rounded-full shrink-0 ${showUnreadDot ? 'bg-[#FFC92A]' : 'bg-transparent'}`}
               aria-hidden="true"
             />
-            <span>What's New</span>
+            <span>Announcement</span>
           </NavLink>
           <div className="flex items-center gap-3 mb-3 border-t border-[#F2F4F7] p-4">
             <div className="w-10 h-10 rounded-full border-2 border-[#6E43B9]/30 bg-gray-100 flex items-center justify-center overflow-hidden shrink-0">

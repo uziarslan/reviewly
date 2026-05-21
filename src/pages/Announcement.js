@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashNav from '../components/DashNav';
 import SkeletonBlock from '../components/SkeletonBlock';
-import { whatsNewAPI } from '../services/api';
+import { announcementEntriesAPI } from '../services/api';
 
 const TYPE_PILL = {
   new: { label: 'NEW', cls: 'bg-[#F3FAF7] text-[#06A561]' },
   improved: { label: 'IMPROVED', cls: 'bg-[#FFF8F2] text-[#FF7300]' },
   bugfix: { label: 'BUG FIX', cls: 'bg-[#FEF6FA] text-[#EC4899]' },
+  announcement: { label: 'ANNOUNCEMENT', cls: 'bg-[#FFFCF4] text-[#9D8233]' },
 };
 
 function formatDate(iso) {
@@ -23,13 +24,13 @@ function formatDate(iso) {
     .toUpperCase();
 }
 
-export default function WhatsNew() {
+export default function Announcement() {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
-    whatsNewAPI
+    announcementEntriesAPI
       .list()
       .then((res) => {
         if (alive && res.success) setEntries(res.entries || []);
@@ -41,7 +42,7 @@ export default function WhatsNew() {
 
     // Mark as read → clears the yellow dot. Notify DashNav so it updates
     // without a reload.
-    whatsNewAPI
+    announcementEntriesAPI
       .markSeen()
       .then(() => window.dispatchEvent(new Event('whatsnew:seen')))
       .catch(() => { });
@@ -59,13 +60,10 @@ export default function WhatsNew() {
         {/* Header */}
         <div className="max-w-[800px] mx-auto text-center mb-[25px] sm:mb-[40px]">
           <h1 className="font-inter font-regular text-[28px] sm:text-[40px] text-[#0F172A]">
-            What's New
+            Announcements
           </h1>
-          <p className="font-inter text-[14px] sm:text-[16px] text-[#0F172A] mt-[10px] leading-relaxed">
-            We're continuously improving Reviewly based on feedback, bug
-            reports, and how reviewees use the app. Here you'll find new
-            features, important fixes, and improvements as Reviewly continues to
-            grow. 💜
+          <p className="max-w-[550px] mx-auto font-inter text-[14px] sm:text-[16px] text-[#0F172A] mt-[10px] leading-relaxed">
+            Important Reviewly updates, feature improvements, and announcements for  your Civil Service Exam preparation.
           </p>
         </div>
 

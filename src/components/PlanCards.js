@@ -15,12 +15,11 @@ const PLANS = [
     period: '/ forever',
     name: 'Free - Readiness Checker',
     features: [
-      '1 full realistic CSE mock',
-      'Readiness Score + gap to pass',
+      'Assessment Exam',
+      'Initial Readiness Score',
+      'Answer review + explanations + Reviewly tips',
       'Section breakdown (Verbal, Numerical, etc.)',
-      'Topic-level breakdown',
-      'Answer review + explanations',
-      'Retake same mock anytime'
+      'Practice Exam (50 items)',
     ],
     note: null,
     badge: null,

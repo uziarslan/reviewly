@@ -4,54 +4,6 @@ import AOS from 'aos';
 import DashNav from '../components/DashNav';
 import { supportAPI } from '../services/api';
 
-/**
- * FAQ items from the Help Center design (5 questions only).
- */
-const FAQ_ITEMS = [
-  { id: 1, question: 'How do I upgrade my plan?', answer: "You start on Free by default. To upgrade, go to the Account Settings page, choose 'Update Subscription' and complete the Google Form with your payment details. We'll activate your account after verification." },
-  { id: 2, question: 'I already paid — when will my Premium be activated?', answer: "Most upgrades are activated within 24–48 hours after we verify your payment. You'll be notified once your account is updated." },
-  { id: 3, question: 'Why are my questions different each time?', answer: "Reviewly uses AI to generate varied question sets. This helps you practice across different topics and formats, so you're better prepared for the real exam." },
-  { id: 4, question: 'Can I switch plans later (Weekly → Monthly / Quarterly)?', answer: 'Yes. You can switch to Weekly, Monthly, or Quarterly anytime by submitting a new upgrade form with your payment receipt. Your new plan will take effect once your current plan expires or immediately if requested.' },
-  { id: 5, question: "Something looks wrong or isn't working. What should I do?", answer: ['Reach out to us using the form below or email support@reviewly.ph. Tell us what happened and we\'ll help you fix it.', { br: true }, "We're always happy to help. 💜"] },
-];
-
-function renderAnswer(answer, hasEmailLink, itemId) {
-  const blocks = Array.isArray(answer) ? answer : [answer];
-  return blocks.map((block, i) => {
-    const noMargin = itemId === 5 && i === 2;
-    const marginClass = noMargin || i === 0 ? 'mt-0' : 'mt-3';
-    const blockClass = `${marginClass} mb-0`;
-    if (typeof block === 'string') {
-      if (hasEmailLink && block.includes('support@reviewly.ph')) {
-        const [before, after] = block.split('support@reviewly.ph');
-        return (
-          <p key={i} className={blockClass}>
-            {before}
-            <a href="mailto:support@reviewly.ph" className="text-[#6E43B9] underline hover:no-underline">support@reviewly.ph</a>
-            {after}
-          </p>
-        );
-      }
-      return <p key={i} className={blockClass}>{block}</p>;
-    }
-    if (block && typeof block === 'object' && block.list) {
-      const ListTag = block.ordered ? 'ol' : 'ul';
-      const listClass = block.ordered ? 'list-decimal list-inside' : 'list-disc list-inside';
-      return (
-        <ListTag key={i} className={`${listClass} pl-4 space-y-1 ${blockClass}`}>
-          {block.list.map((item, j) => (
-            <li key={j}>{item}</li>
-          ))}
-        </ListTag>
-      );
-    }
-    if (block && typeof block === 'object' && block.br) {
-      return <br key={i} />;
-    }
-    return null;
-  });
-}
-
 const IN_APP_CATEGORY_OPTIONS = [
   { value: '', label: 'Category' },
   { value: 'General Inquiry', label: 'General Inquiry' },
@@ -66,7 +18,6 @@ const INITIAL_FORM_DATA = { category: '', message: '', company_name: '' };
 const INITIAL_ERRORS = { category: '', message: '' };
 
 function HelpCenter() {
-  const [openFaq, setOpenFaq] = useState(-1);
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [errors, setErrors] = useState(INITIAL_ERRORS);
   const [submitted, setSubmitted] = useState(false);
@@ -83,10 +34,6 @@ function HelpCenter() {
       return () => cancelAnimationFrame(t);
     }
   }, [submitted]);
-
-  const toggleFaq = (index) => {
-    setOpenFaq(openFaq === index ? -1 : index);
-  };
 
   const setField = (field) => (value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -178,69 +125,8 @@ function HelpCenter() {
           Need help, have feedback, or something not working right? We've got you. 💜
         </p>
 
-        {/* Quick answers - accordions from FAQ.js */}
-        <section className="mb-[88px]">
-          <h2
-            className="font-inter font-bold text-[16px] text-[#45464E] mb-[16px]"
-            data-aos="fade-up"
-            data-aos-duration="500"
-          >
-            Quick answers before you message us
-          </h2>
-          <div className="space-y-4">
-            {FAQ_ITEMS.map((item, index) => (
-              <div
-                key={item.id}
-                className="bg-white rounded-lg shadow-md overflow-hidden border border-[#EFF0F6]"
-                data-aos="fade-up"
-                data-aos-duration="500"
-                data-aos-delay={Math.min(index * 30, 200)}
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(index)}
-                  className="w-full px-6 py-4 text-left flex justify-between items-center hover:bg-gray-50/50 transition-colors"
-                >
-                  <span className="font-inter font-semibold text-base text-[#0F172A]">
-                    {item.question}
-                  </span>
-                  <svg
-                    className={`w-5 h-5 text-[#6C737F] transform transition-transform shrink-0 ml-2 ${openFaq === index ? 'rotate-180' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-                {openFaq === index && (
-                  <div className="font-inter font-normal text-sm text-[#45464E] px-6 pb-4 leading-[160%]">
-                    {renderAnswer(item.answer, item.id === 5, item.id)}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* Still need help - form from Contact.js */}
         <section>
-          <h2
-            className="font-inter font-normal not-italic text-[40px] text-center text-[#0F172A] mb-2"
-            data-aos="fade-up"
-            data-aos-duration="500"
-          >
-            Still need help?
-          </h2>
-          <p
-            className="font-inter font-normal text-[16px] text-center text-[#45464E] mb-6"
-            data-aos="fade-up"
-            data-aos-duration="500"
-            data-aos-delay="50"
-          >
-            Tell us what's up and we'll get back to you as soon as we can.
-          </p>
-
           <form
             onSubmit={handleSubmit}
             noValidate

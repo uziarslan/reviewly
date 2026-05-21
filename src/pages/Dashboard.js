@@ -48,9 +48,9 @@ const getGreeting = () => {
 };
 
 const STATUS_CONFIG = {
-  Weak: { emoji: '🔴', text: 'text-[#232027]' },
-  Improving: { emoji: '🟡', text: 'text-[#232027]' },
-  Strong: { emoji: '🟢', text: 'text-[#232027]' },
+  Weak: { color: '#F0142F', text: 'text-[#232027]' },
+  Improving: { color: '#FFC92A', text: 'text-[#232027]' },
+  Strong: { color: '#06A561', text: 'text-[#232027]' },
 };
 
 const PRIORITY_CONFIG = {
@@ -88,8 +88,9 @@ const StatusLabel = ({ status }) => {
   if (!status) return <span className="font-inter text-[14px] text-[#181D1F]">–</span>;
   const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.Improving;
   return (
-    <span className={`font-inter text-[14px] ${cfg.text}`}>
-      {cfg.emoji}{" "}{status}
+    <span className={`inline-flex items-center gap-1.5 font-inter text-[14px] ${cfg.text}`}>
+      <span className="rounded-full shrink-0" style={{ width: '8px', height: '8px', backgroundColor: cfg.color }} />
+      {status}
     </span>
   );
 };
@@ -303,7 +304,12 @@ const SectionCard = ({ section, isExpanded, onToggle, hasData }) => {
         </div>
         <div>
           <div className="font-inter text-[13px] text-[#1A1A2E] truncate">
-            {section.status ? `${(STATUS_CONFIG[section.status] || STATUS_CONFIG.Improving).emoji} ${section.status}` : '–'}
+            {section.status ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="rounded-full shrink-0" style={{ width: '8px', height: '8px', backgroundColor: (STATUS_CONFIG[section.status] || STATUS_CONFIG.Improving).color }} />
+                {section.status}
+              </span>
+            ) : '–'}
           </div>
           <div className="font-inter text-[11px] text-[#6C737F] mt-[2px]">Status</div>
         </div>
@@ -332,7 +338,12 @@ const SectionCard = ({ section, isExpanded, onToggle, hasData }) => {
                 </div>
                 <div>
                   <div className="font-inter text-[13px] text-[#1A1A2E] truncate">
-                    {topic.status ? `${(STATUS_CONFIG[topic.status] || STATUS_CONFIG.Improving).emoji} ${topic.status}` : '–'}
+                    {topic.status ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="rounded-full shrink-0" style={{ width: '8px', height: '8px', backgroundColor: (STATUS_CONFIG[topic.status] || STATUS_CONFIG.Improving).color }} />
+                        {topic.status}
+                      </span>
+                    ) : '–'}
                   </div>
                   <div className="font-inter text-[11px] text-[#6C737F] mt-[2px]">Status</div>
                 </div>
@@ -425,7 +436,7 @@ const Dashboard = () => {
     }
   };
   const markAfterPlanDismissed = () => {
-    try { localStorage.setItem(PAYWALL_DISMISSED_KEY, '1'); } catch (_) {}
+    try { localStorage.setItem(PAYWALL_DISMISSED_KEY, '1'); } catch (_) { }
   };
 
   const handleGeneratePlan = async () => {
@@ -657,8 +668,7 @@ const Dashboard = () => {
 
             {/* ── Welcome Banner ── */}
             <div
-              className="rounded-[12px] px-5 py-5 sm:px-[24px] sm:py-[29px] relative overflow-hidden"
-              style={{ background: 'linear-gradient(98.48deg, #8156D1 2.51%, #421983 47.46%, #4945B3 107.59%)' }}
+              className="rounded-[12px] px-5 py-5 sm:px-[24px] sm:py-[29px] relative overflow-hidden bg-[#493274]"
             >
               <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div>
@@ -667,18 +677,8 @@ const Dashboard = () => {
                   </h1>
                   <div className="flex items-center gap-1.5">
                     <span className="font-inter font-medium text-[14px] text-[#EEEEEE]">
-                      Civil Service Exam • {examLevelLabel}
+                      Civil Service Exam • {examLevelLabel} • {isPremium ? 'Premium plan' : 'Free plan'}
                     </span>
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <g clip-path="url(#clip0_1392_15200)">
-                        <path d="M7.49994 2.50024L9.49994 4.50024M10.587 3.40619C10.8513 3.1419 10.9999 2.78342 10.9999 2.40962C11 2.03581 10.8515 1.6773 10.5872 1.41294C10.3229 1.14859 9.96445 1.00005 9.59064 1C9.21684 0.999953 8.85832 1.1484 8.59397 1.41269L1.92097 8.08719C1.80488 8.20294 1.71902 8.34546 1.67097 8.50219L1.01047 10.6782C0.997545 10.7214 0.996569 10.7674 1.00764 10.8111C1.01872 10.8549 1.04143 10.8948 1.07337 10.9267C1.1053 10.9586 1.14528 10.9812 1.18905 10.9922C1.23282 11.0032 1.27875 11.0022 1.32197 10.9892L3.49847 10.3292C3.65505 10.2816 3.79755 10.1962 3.91347 10.0807L10.587 3.40619Z" stroke="#D8D8D8" stroke-linecap="round" stroke-linejoin="round" />
-                      </g>
-                      <defs>
-                        <clipPath id="clip0_1392_15200">
-                          <rect width="12" height="12" fill="white" />
-                        </clipPath>
-                      </defs>
-                    </svg>
                   </div>
                   {!hasData && (
                     <p className="font-inter font-medium text-[14px] text-[#EEEEEE] mt-[4px]">
