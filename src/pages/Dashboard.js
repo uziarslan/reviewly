@@ -677,7 +677,7 @@ const Dashboard = () => {
                   </h1>
                   <div className="flex items-center gap-1.5">
                     <span className="font-inter font-medium text-[14px] text-[#EEEEEE]">
-                      Civil Service Exam • {examLevelLabel} • {isPremium ? 'Premium plan' : 'Free plan'}
+                      Civil Service Exam • {examLevelLabel} • {isPremium ? 'Premium' : 'Free'}
                     </span>
                   </div>
                   {!hasData && (

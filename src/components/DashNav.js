@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../Assets/logo.png';
 import { useAuth } from '../context/AuthContext';
 import { announcementEntriesAPI, announcementAPI } from '../services/api';
@@ -11,41 +11,12 @@ import {
   DashHelpCenterIcon,
 } from './Icons';
 
-const A_TAG_RE = /<a\s+href="([^"]+)"[^>]*>(.*?)<\/a>/i;
-
 function AnnouncementContent({ text }) {
-  const match = text.match(A_TAG_RE);
-  if (!match) {
-    return (
-      <p className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-[6px] font-inter text-[13px] text-[#0F172A] text-center">
-        {text}
-      </p>
-    );
-  }
-  const [full, href, linkLabel] = match;
-  const before = text.slice(0, text.indexOf(full)).trim();
-  const after = text.slice(text.indexOf(full) + full.length).trim();
-  const isInternal = href.startsWith('/') || href.includes('reviewly.ph');
   return (
-    <p className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-[6px] font-inter text-[13px] text-[#0F172A] text-center">
-      {before && <>{before}{' '}</>}
-      {isInternal ? (
-        <Link
-          to={href.replace(/^https?:\/\/[^/]+/, '')}
-          className="font-semibold text-[#6E43B9] hover:underline whitespace-nowrap"
-        >
-          {linkLabel}
-        </Link>
-      ) : (
-        <a
-          href={href}
-          className="font-semibold text-[#6E43B9] hover:underline whitespace-nowrap"
-        >
-          {linkLabel}
-        </a>
-      )}
-      {after && <>{' '}{after}</>}
-    </p>
+    <p
+      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-[6px] font-inter text-[13px] text-[#0F172A] text-center [&_a]:font-semibold [&_a]:text-[#6E43B9] [&_a]:hover:underline"
+      dangerouslySetInnerHTML={{ __html: text }}
+    />
   );
 }
 
@@ -182,7 +153,7 @@ function DashNav() {
             {/* Announcement + Profile - desktop only (mobile: shown inside drawer) */}
             <div className="hidden md:flex items-center gap-6">
               <NavLink
-                to="/dashboard/whats-new"
+                to="/dashboard/announcements"
                 className="flex items-center gap-[8px] font-inter font-[800] text-[14px] transition-colors text-[#6E43B9]"
               >
                 <span
@@ -270,7 +241,7 @@ function DashNav() {
         </nav>
         <div className="mt-auto">
           <NavLink
-            to="/dashboard/whats-new"
+            to="/dashboard/announcements"
             onClick={() => setDrawerOpen(false)}
             className="flex items-center gap-[8px] px-2 py-2 mb-3 font-inter font-[800] text-[14px] text-[#6E43B9]"
           >

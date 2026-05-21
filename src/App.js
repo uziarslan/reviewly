@@ -60,7 +60,7 @@ function App() {
         <Route path="/dashboard/settings" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
         <Route path="/dashboard/settings/update-subscription" element={<ProtectedRoute><UpdateSubscription /></ProtectedRoute>} />
         <Route path="/dashboard/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
-        <Route path="/dashboard/whats-new" element={<ProtectedRoute><Announcement /></ProtectedRoute>} />
+        <Route path="/dashboard/announcements" element={<ProtectedRoute><Announcement /></ProtectedRoute>} />
         <Route path="/dashboard/exam/:id/start" element={<ProtectedRoute><Exam /></ProtectedRoute>} />
         <Route path="/dashboard/results/:attemptId" element={<ProtectedRoute><ExamResultsLoading /></ProtectedRoute>} />
         <Route path="/dashboard/review/:attemptId" element={<ProtectedRoute><ExamReview /></ProtectedRoute>} />
