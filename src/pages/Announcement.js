@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import AOS from 'aos';
 import SkeletonBlock from '../components/SkeletonBlock';
 import { announcementEntriesAPI } from '../services/api';
+import {
+  trackAnnouncementPageViewed,
+  trackAnnouncementHelpCenterClicked,
+} from '../services/analytics';
 
 const TYPE_PILL = {
   new: { label: 'NEW', cls: 'bg-[#F3FAF7] text-[#06A561]' },
@@ -33,7 +37,15 @@ export default function Announcement() {
     announcementEntriesAPI
       .list()
       .then((res) => {
-        if (alive && res.success) setEntries(res.entries || []);
+        if (!alive || !res.success) return;
+        const list = res.entries || [];
+        setEntries(list);
+        const latest = list[0];
+        trackAnnouncementPageViewed({
+          entriesCount: list.length,
+          latestEntryDate: latest?.date,
+          latestEntryType: latest?.type,
+        });
       })
       .catch(() => { })
       .finally(() => {
@@ -178,6 +190,7 @@ export default function Announcement() {
           Have suggestions or spot an issue? Let us know through the{' '}
           <Link
             to="/dashboard/help"
+            onClick={trackAnnouncementHelpCenterClicked}
             className="text-[#6E43B9] underline underline-offset-2 hover:text-[#5C36A0]"
           >
             Help Center

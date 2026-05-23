@@ -166,3 +166,17 @@ export function trackResultsReviewAnswersClicked() {
 export function trackResultsGoToDashboardClicked() {
   captureEvent("results_go_to_dashboard_clicked");
 }
+
+// ── Announcement page events ────────────────────
+
+export function trackAnnouncementPageViewed({ entriesCount, latestEntryDate, latestEntryType } = {}) {
+  captureEvent("announcement_page_viewed", {
+    entries_count: entriesCount,
+    latest_entry_date: latestEntryDate,
+    latest_entry_type: latestEntryType,
+  });
+}
+
+export function trackAnnouncementHelpCenterClicked() {
+  captureEvent("announcement_help_center_clicked");
+}
