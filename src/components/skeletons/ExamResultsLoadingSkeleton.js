@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import DashNav from '../DashNav';
 import SkeletonBlock from '../SkeletonBlock';
 
 /**
@@ -9,7 +8,6 @@ import SkeletonBlock from '../SkeletonBlock';
 export default function ExamResultsLoadingSkeleton() {
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-[24px] pb-[40px]">
         <nav className="mb-[24px] flex items-center gap-2">
           <Link to="/dashboard/all-reviewers" className="text-[#45464E] text-sm hover:text-[#6E43B9]">

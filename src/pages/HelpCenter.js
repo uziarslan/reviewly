@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AOS from 'aos';
-import DashNav from '../components/DashNav';
 import { supportAPI } from '../services/api';
 
 const IN_APP_CATEGORY_OPTIONS = [
@@ -79,7 +78,6 @@ function HelpCenter() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-[#F5F4FF]">
-        <DashNav />
         <main className="flex justify-center px-4 sm:px-6 pb-[148px]">
           <section className="w-full max-w-[550px] mx-auto pt-[160px]" data-aos="fade-up" data-aos-duration="500">
             <h1 className="font-inter font-normal text-[40px] text-center text-[#0F172A] mb-[24px]">
@@ -107,7 +105,6 @@ function HelpCenter() {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[720px] mx-auto px-[24px] py-[40px]">
         <h1
           className="font-inter font-normal text-[40px] text-[#0F172A] mb-2.5 text-center"

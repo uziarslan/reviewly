@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import AOS from 'aos';
 import html2canvas from 'html2canvas';
-import DashNav from '../components/DashNav';
 import {
   ShareOutIcon,
   VerbalAbilityLogoIcon,
@@ -329,7 +328,6 @@ const ExamResultsLoading = () => {
   if (showLoadingScreen) {
     return (
       <div className={PAGE_CLASSES}>
-        <DashNav />
         <main className={`${MAIN_CLASSES} pt-[24px] pb-[40px]`}>
           <section className="bg-white rounded-[16px] p-[24px] sm:p-[40px] max-w-[620px] mx-auto shadow-sm" data-aos="fade-up" data-aos-duration="400" data-aos-delay="50">
             <h2 className="font-inter font-bold text-[18px] text-[#1A1A2E] mb-[4px]">Checking your results...</h2>
@@ -388,7 +386,6 @@ const ExamResultsLoading = () => {
   if (!attempt) {
     return (
       <div className={PAGE_CLASSES}>
-        <DashNav />
         <main className={`${MAIN_CLASSES} py-8`}>
           <p className="font-inter text-[#45464E]">Results not found.</p>
           <Link to={backUrl} className="font-inter text-[#6E43B9] hover:underline mt-4 inline-block">
@@ -446,7 +443,6 @@ const ExamResultsLoading = () => {
 
     return (
       <div className={PAGE_CLASSES}>
-        <DashNav />
         <main className={`${MAIN_CLASSES} pt-[24px] pb-[40px]`}>
           {breadcrumb}
           <h1 className="font-inter font-medium text-[#45464E] text-[20px] mb-[24px]" data-aos="fade-up" data-aos-duration="400" data-aos-delay="25">{title}</h1>
@@ -541,7 +537,6 @@ const ExamResultsLoading = () => {
 
   return (
     <div className={PAGE_CLASSES}>
-      <DashNav />
       <main className={`${MAIN_CLASSES} pt-[24px] pb-[40px]`}>
         {breadcrumb}
         {/* ── Score Overview Card ───────────────────────────────────────── */}
@@ -668,7 +663,9 @@ const ExamResultsLoading = () => {
               if (!reviewerId) return null;
               const handleClick = () => {
                 trackResultsRetakeClicked({ examName: reviewer?.title });
-                navigate(`/dashboard/exam/${reviewerId}${fromLibrary ? '?from=library' : ''}`);
+                const params = new URLSearchParams({ retakeFrom: attemptId });
+                if (fromLibrary) params.set('from', 'library');
+                navigate(`/dashboard/exam/${reviewerId}/start?${params.toString()}`);
               };
               return (
                 <button

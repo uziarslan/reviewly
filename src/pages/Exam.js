@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
-import DashNav from '../components/DashNav';
 import ExamSkeleton from '../components/skeletons/ExamSkeleton';
 import Modal from '../components/Modal';
 import ReportModal from '../components/ReportModal';
@@ -69,6 +68,10 @@ function Exam({ isTrial = false }) {
     () => new URLSearchParams(location.search).get('restart') === 'true',
     [location.search]
   );
+  const retakeFrom = useMemo(
+    () => new URLSearchParams(location.search).get('retakeFrom') || null,
+    [location.search]
+  );
 
   // API adapter: use trial endpoints when in trial mode
   const api = useMemo(() => {
@@ -118,6 +121,11 @@ function Exam({ isTrial = false }) {
   const timerRef = useRef(null);
   const debounceTimerRef = useRef(null);
   const pendingAnswersRef = useRef({}); // { [questionIndex]: selectedAnswer }
+  // Prevents React StrictMode's double effect invocation from firing two startExam requests.
+  // cancelledRef is a ref (not a local var) so Effect 2 in StrictMode can reset it,
+  // unblocking Effect 1's in-flight loadExam from freezing the loading state.
+  const examStartedRef = useRef(false);
+  const loadCancelledRef = useRef(false);
 
   // Exam is frozen when time's up or when the initial reload modal is open
   const examFrozen = timeUp || showReloadWarningModal || loadingExam;
@@ -132,9 +140,13 @@ function Exam({ isTrial = false }) {
       debounceTimerRef.current = null;
     }
     setSaveStatus('saving');
+    // Piggyback current remaining time on the answer save so the server can persist it.
+    const liveRemaining = endTimeRef.current
+      ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+      : null;
     try {
       for (const [questionIndexStr, selectedAnswer] of entries) {
-        await api.saveAnswer(attemptId, parseInt(questionIndexStr, 10), selectedAnswer);
+        await api.saveAnswer(attemptId, parseInt(questionIndexStr, 10), selectedAnswer, liveRemaining);
       }
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus(null), 2000);
@@ -146,7 +158,16 @@ function Exam({ isTrial = false }) {
 
   // Start or resume exam on mount
   useEffect(() => {
-    let cancelled = false;
+    // Guard: refs survive StrictMode effect cleanup+rerun (component is not unmounted).
+    // If examStartedRef is already set, loadExam is in-flight from Effect 1. Effect 2
+    // just resets loadCancelledRef so Effect 1's in-flight request can still update state.
+    if (examStartedRef.current) {
+      loadCancelledRef.current = false;
+      return;
+    }
+    examStartedRef.current = true;
+    loadCancelledRef.current = false;
+
     async function loadExam() {
       try {
         let examRes;
@@ -156,12 +177,12 @@ function Exam({ isTrial = false }) {
           examRes = await api.start(routeId);
         } else {
           [examRes, revRes] = await Promise.all([
-            api.start(id, isRestart),
+            api.start(id, isRestart, retakeFrom),
             isTrial ? Promise.resolve({ success: false }) : reviewerAPI.getById(id),
           ]);
         }
 
-        if (cancelled) return;
+        if (loadCancelledRef.current) return;
 
         if (revRes.success) setReviewer(revRes.data);
         if (isTrial && !revRes.success) {
@@ -229,14 +250,14 @@ function Exam({ isTrial = false }) {
           }
         }
       } catch (err) {
-        if (!cancelled) setErrorMsg(err.message || 'Failed to start exam');
+        if (!loadCancelledRef.current) setErrorMsg(err.message || 'Failed to start exam');
       } finally {
-        if (!cancelled) setLoadingExam(false);
+        if (!loadCancelledRef.current) setLoadingExam(false);
       }
     }
     loadExam();
-    return () => { cancelled = true; };
-  }, [routeId, id, api, isRestart, isTrial, fromSprint, sprintTaskLabel, location.state?.reviewerTitle]);
+    return () => { loadCancelledRef.current = true; };
+  }, [routeId, id, api, isRestart, retakeFrom, isTrial, fromSprint, sprintTaskLabel, location.state?.reviewerTitle]);
 
   // Timer logic – starts after reload warning is dismissed
   useEffect(() => {
@@ -278,17 +299,25 @@ function Exam({ isTrial = false }) {
     };
   }, [loadingExam, showReloadWarningModal, timeUp, remainingSeconds, attemptId, flushPendingAnswers, api, fromSprint]);
 
-  // beforeunload: send pending answers via beacon (sendBeacon survives tab close)
+  // beforeunload: send pending answers + current remaining time via beacon (sendBeacon survives tab close)
   useEffect(() => {
     const handler = () => {
-      const pending = pendingAnswersRef.current;
-      const entries = Object.entries(pending);
-      if (entries.length === 0 || !attemptId) return;
+      if (!attemptId) return;
       const token = localStorage.getItem('reviewly_token');
       if (!token) return;
+      const pending = pendingAnswersRef.current;
+      const liveRemaining = endTimeRef.current
+        ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+        : null;
+      // Skip the beacon only if there's truly nothing to persist.
+      if (Object.keys(pending).length === 0 && liveRemaining == null) return;
       const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
       const url = `${apiBase}/${beaconPath}/attempts/${attemptId}/beacon`;
-      const body = JSON.stringify({ token, answers: pending });
+      const body = JSON.stringify({
+        token,
+        answers: pending,
+        ...(liveRemaining != null ? { remainingSeconds: liveRemaining } : {}),
+      });
       navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
     };
     window.addEventListener('beforeunload', handler);
@@ -492,7 +521,6 @@ function Exam({ isTrial = false }) {
     const backLabel = fromSprint ? 'Dashboard' : (fromLibrary ? 'My Library' : 'All Reviewers');
     return (
       <div className="min-h-screen bg-[#F5F4FF]">
-        <DashNav />
         <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 py-8">
           <p className="font-inter text-[#45464E]">{errorMsg || 'Exam not found.'}</p>
           <Link
@@ -699,7 +727,6 @@ function Exam({ isTrial = false }) {
         }}
       />
 
-      <DashNav />
       {/* When exam is frozen (time's up or reload modal open), block all interaction with exam content */}
       {examFrozen && (
         <div

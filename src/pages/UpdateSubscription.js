@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import DashNav from '../components/DashNav';
 import FloatingField from '../components/FloatingField';
 import gcashQR from '../Assets/gcashQR.png';
 import { paymentsAPI } from '../services/api';
@@ -82,7 +81,6 @@ const UpdateSubscription = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
 
       <main className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {/* Breadcrumb */}

@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AOS from 'aos';
-import DashNav from '../components/DashNav';
 import { REVIEWER_LOGO_MAP } from '../data/reviewers';
 import { BookmarkFilledIcon, BookmarkOutlineIcon, SearchIcon, LockIcon } from '../components/Icons';
 import ReviewerCardSkeleton from '../components/ReviewerCardSkeleton';
@@ -122,7 +121,6 @@ const AllReviewers = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-0 pb-16">
         <div
           className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 my-6"

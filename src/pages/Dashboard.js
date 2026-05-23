@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import DashNav from '../components/DashNav';
+import AOS from 'aos';
 import DashboardSkeleton from '../components/skeletons/DashboardSkeleton';
 import PaywallModal from '../components/PaywallModal';
+import RecentAttempts from '../components/RecentAttempts';
+import ProgressGraph from '../components/ProgressGraph';
+import MockStatWidgets from '../components/MockStatWidgets';
 import { useAuth } from '../context/AuthContext';
-import { dashboardAPI, reviewerAPI } from '../services/api';
+import { dashboardAPI, reviewerAPI, examAPI } from '../services/api';
 import { isPremiumActive } from '../utils/subscription';
 import {
   trackDashboardGeneratePlanClicked,
@@ -371,6 +374,8 @@ const Dashboard = () => {
   const [generateError, setGenerateError] = useState(null);
   const [startingTaskId, setStartingTaskId] = useState(null);
   const [mockReviewerId, setMockReviewerId] = useState(null);
+  const [recentAttempts, setRecentAttempts] = useState([]);
+  const [attemptsLoading, setAttemptsLoading] = useState(true);
 
   // Paywall state. `paywallVariant` drives both visibility and copy; null
   // means closed.
@@ -401,6 +406,17 @@ const Dashboard = () => {
   useEffect(() => {
     refreshDashboard();
   }, [refreshDashboard]);
+
+  useEffect(() => {
+    AOS.refresh();
+  }, [loading, dashboard]);
+
+  useEffect(() => {
+    examAPI.getUserHistory(1, 50)
+      .then((res) => { if (res.success) setRecentAttempts(res.data || []); })
+      .catch(() => { })
+      .finally(() => setAttemptsLoading(false));
+  }, []);
 
   // Resolve the mock reviewer ID for the user's level so CTAs that route to a
   // mock exam navigate to the correct one.
@@ -528,6 +544,8 @@ const Dashboard = () => {
   const recommendedFocus = dashboard?.recommendedFocus ?? null;
   const examLevel = dashboard?.examLevel || 'professional';
   const examLevelLabel = EXAM_LEVEL_LABEL[examLevel] || 'Professional';
+  const progressGraph = dashboard?.progressGraph ?? null;
+  const mockStats = dashboard?.mockStats ?? null;
 
   const completedTasks = sprintPlan?.completedTasks ?? 0;
   const totalTasks = sprintPlan?.totalTasks ?? 7;
@@ -579,7 +597,6 @@ const Dashboard = () => {
   if (error) {
     return (
       <div className="min-h-screen bg-[#F5F4FF]">
-        <DashNav />
         <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 pt-6 pb-16">
           <div className="bg-white rounded-[16px] px-6 py-10 text-center">
             <p className="font-inter font-semibold text-[15px] text-[#1A1A2E] mb-2">We couldn’t load your dashboard.</p>
@@ -658,7 +675,6 @@ const Dashboard = () => {
   /* ── Render ── */
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
 
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 pt-6 pb-16">
         <div className="flex flex-col lg:flex-row gap-5">
@@ -669,6 +685,9 @@ const Dashboard = () => {
             {/* ── Welcome Banner ── */}
             <div
               className="rounded-[12px] px-5 py-5 sm:px-[24px] sm:py-[29px] relative overflow-hidden bg-[#493274]"
+              data-aos="fade-up"
+              data-aos-duration="500"
+              data-aos-delay="0"
             >
               <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div>
@@ -739,12 +758,18 @@ const Dashboard = () => {
             </div>
 
             {/* ── Readiness Checker (mobile only — sits under banner, before Your Next Step) ── */}
-            <div className="lg:hidden">
+            <div className="lg:hidden" data-aos="fade-up" data-aos-duration="500" data-aos-delay="50">
               {readinessCheckerCard}
             </div>
 
+            {/* ── Progress Graph + Stat Widgets (mobile only — after readiness) ── */}
+            <div className="lg:hidden flex flex-col gap-[16px]" data-aos="fade-up" data-aos-duration="500" data-aos-delay="100">
+              <ProgressGraph progressGraph={progressGraph} />
+              <MockStatWidgets mockStats={mockStats} />
+            </div>
+
             {/* ── Your Next Step ── */}
-            <div className="bg-white rounded-[12px] p-[20px] sm:p-[24px]">
+            <div className="bg-white rounded-[12px] p-[20px] sm:p-[24px]" data-aos="fade-up" data-aos-duration="500" data-aos-delay="100">
 
               {/* State A — No Data */}
               {stepState === 'A' && (
@@ -980,7 +1005,7 @@ const Dashboard = () => {
             </div>
 
             {/* ── Section and Topic Breakdown ── */}
-            <div className="bg-white rounded-[12px] overflow-hidden">
+            <div className="bg-white rounded-[12px] overflow-hidden" data-aos="fade-up" data-aos-duration="500" data-aos-delay="150">
               <div className="p-[20px] sm:p-[24px]">
                 <h2 className="font-inter font-bold text-[16px] text-[#45464E] mb-[8px]">
                   Section and Topic Breakdown
@@ -1036,7 +1061,7 @@ const Dashboard = () => {
             </div>
 
             {/* ── 7-Day Sprint Progress ── */}
-            <div className="bg-white rounded-[12px] p-[20px] sm:p-[24px]">
+            <div className="bg-white rounded-[12px] p-[20px] sm:p-[24px]" data-aos="fade-up" data-aos-duration="500" data-aos-delay="200">
               <div className="flex items-center justify-between gap-3 mb-[8px]">
                 <h2 className="font-inter font-bold text-[16px] text-[#45464E]">
                   7-Day Sprint Progress
@@ -1138,18 +1163,34 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
+
+            {/* ── Recent Attempts ── */}
+            <div data-aos="fade-up" data-aos-duration="500" data-aos-delay="250">
+              <RecentAttempts attempts={recentAttempts} loading={attemptsLoading} />
+            </div>
+
           </div>
 
           {/* ═══════════ RIGHT SIDEBAR ═══════════ */}
           <div className="w-full lg:w-[300px] xl:w-[360px] shrink-0 flex flex-col gap-[24px]">
 
             {/* ── Readiness Checker (desktop only — mobile copy renders under the banner above) ── */}
-            <div className="hidden lg:block">
+            <div className="hidden lg:block" data-aos="fade-up" data-aos-duration="500" data-aos-delay="50">
               {readinessCheckerCard}
             </div>
 
+            {/* ── Progress Graph (desktop sidebar) ── */}
+            <div className="hidden lg:block" data-aos="fade-up" data-aos-duration="500" data-aos-delay="100">
+              <ProgressGraph progressGraph={progressGraph} />
+            </div>
+
+            {/* ── Stat Widgets (desktop sidebar) ── */}
+            <div className="hidden lg:block" data-aos="fade-up" data-aos-duration="500" data-aos-delay="150">
+              <MockStatWidgets mockStats={mockStats} />
+            </div>
+
             {/* ── CSE Updates ── */}
-            <div className="bg-white rounded-[12px] p-[24px]">
+            <div className="bg-white rounded-[12px] p-[24px]" data-aos="fade-up" data-aos-duration="500" data-aos-delay="200">
               <h3 className="font-inter font-semibold text-[14px] text-[#1A1A2E] mb-[16px]">
                 📌 CSE Updates
               </h3>

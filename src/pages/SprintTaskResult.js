@@ -1,6 +1,5 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import DashNav from '../components/DashNav';
 
 function titleCase(str) {
   return (str || '').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -39,7 +38,6 @@ const SprintTaskResult = () => {
   if (!result) {
     return (
       <div className="min-h-screen bg-[#F5F4FF]">
-        <DashNav />
         <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-16">
           <div className="bg-white rounded-[16px] px-6 py-10 text-center">
             <p className="font-inter font-semibold text-[15px] text-[#1A1A2E] mb-2">Sprint task result not available.</p>
@@ -67,7 +65,6 @@ const SprintTaskResult = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[620px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-16">
         <nav className="flex flex-wrap gap-1.5 mb-6 font-inter text-[13px]">
           <button type="button" onClick={() => navigate('/dashboard')} className="text-[#6C737F] hover:text-[#1A1A2E]">

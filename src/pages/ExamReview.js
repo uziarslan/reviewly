@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
-import DashNav from '../components/DashNav';
 import ReportModal from '../components/ReportModal';
 import { examAPI, dashboardAPI } from '../services/api';
 import ExamReviewSkeleton from '../components/skeletons/ExamReviewSkeleton';
@@ -89,7 +88,6 @@ function ExamReview() {
   if (!reviewData || !reviewData.questions?.length) {
     return (
       <div className="min-h-screen bg-[#F5F4FF]">
-        <DashNav />
         <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 py-8">
           <p className="font-inter text-[#45464E]">Review not found.</p>
           <Link
@@ -188,7 +186,6 @@ function ExamReview() {
           correctAnswer: correctLetter,
         }}
       />
-      <DashNav />
       <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-[24px] pb-[40px]">
         {/* Breadcrumbs */}
         <nav className="mb-[24px]" aria-label="Breadcrumb">

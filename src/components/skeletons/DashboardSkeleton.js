@@ -1,5 +1,4 @@
 import React from 'react';
-import DashNav from '../DashNav';
 import SkeletonBlock from '../SkeletonBlock';
 
 /**
@@ -8,7 +7,6 @@ import SkeletonBlock from '../SkeletonBlock';
 export default function DashboardSkeleton() {
     return (
         <div className="min-h-screen bg-[#F5F4FF]">
-            <DashNav />
             <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 pt-6 pb-16">
                 <div className="flex flex-col lg:flex-row gap-5">
                     <div className="flex-1 flex flex-col gap-5">

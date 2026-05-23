@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import DashNav from '../components/DashNav';
 import SkeletonBlock from '../components/SkeletonBlock';
 import PaywallModal from '../components/PaywallModal';
 import { dashboardAPI } from '../services/api';
@@ -93,7 +92,6 @@ const SprintTaskOverview = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-[#F5F4FF]">
-                <DashNav />
                 <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 pt-6 pb-16">
                     <div className="max-w-[560px] mx-auto">
                         <div className="flex items-center gap-1.5 mb-6">
@@ -126,7 +124,6 @@ const SprintTaskOverview = () => {
     if (error) {
         return (
             <div className="min-h-screen bg-[#F5F4FF]">
-                <DashNav />
                 <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 pb-16">
                     <div className="bg-white rounded-[16px] px-6 py-10 text-center">
                         <p className="font-inter font-semibold text-[15px] text-[#1A1A2E] mb-2">Unable to load the task preview.</p>
@@ -160,7 +157,6 @@ const SprintTaskOverview = () => {
 
     return (
         <div className="min-h-screen bg-[#F5F4FF]">
-            <DashNav />
             <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 pt-6 pb-16">
                 <div className="max-w-[560px] mx-auto">
                     <nav className="flex items-center gap-1.5 mb-6 font-inter text-[13px]">

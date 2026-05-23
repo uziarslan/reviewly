@@ -1,6 +1,56 @@
 const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000/api";
 
 /**
+ * Tiny TTL cache + in-flight dedupe for idempotent GETs that mount-thrash
+ * (e.g. DashNav re-mounting on every skeleton→loaded transition and route change).
+ *
+ *   - Cached value served until `ttlMs` elapses.
+ *   - Concurrent callers share the same in-flight promise.
+ *   - Errors aren't cached; the next call retries.
+ *
+ * Use `invalidateCache(key)` after a mutation that changes the cached resource.
+ */
+const _apiCache = new Map(); // key -> { value, expiresAt } | { inFlight }
+
+/**
+ * `keyOrFn` is either a string (for 0-arg endpoints) or a function that maps
+ * the call args to a unique key string (for endpoints with parameters like
+ * page/limit/reviewerId).
+ */
+function cachedGet(keyOrFn, fetcher, ttlMs) {
+  return (...args) => {
+    const key = typeof keyOrFn === "function" ? keyOrFn(...args) : keyOrFn;
+    const now = Date.now();
+    const entry = _apiCache.get(key);
+    if (entry?.inFlight) return entry.inFlight;
+    if (entry && entry.expiresAt > now) return Promise.resolve(entry.value);
+
+    const inFlight = fetcher(...args).then(
+      (value) => {
+        _apiCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+        return value;
+      },
+      (err) => {
+        _apiCache.delete(key);
+        throw err;
+      }
+    );
+    _apiCache.set(key, { inFlight });
+    return inFlight;
+  };
+}
+
+export function invalidateCache(key) {
+  _apiCache.delete(key);
+}
+
+export function invalidateCachePrefix(prefix) {
+  for (const k of _apiCache.keys()) {
+    if (k.startsWith(prefix)) _apiCache.delete(k);
+  }
+}
+
+/**
  * Wrapper around fetch that includes credentials and handles JSON.
  */
 async function apiFetch(endpoint, options = {}) {
@@ -49,30 +99,67 @@ export const authAPI = {
 };
 
 // ── Reviewers ──
+// Reviewer catalog is admin-curated and changes rarely; 10 min TTL is safe.
+const REVIEWERS_PREFIX = "reviewers:all:";
 export const reviewerAPI = {
-  getAll: (page = 1, limit = 50) =>
-    apiFetch(`/reviewers?page=${page}&limit=${limit}`),
-  getById: (id) => apiFetch(`/reviewers/${id}`),
-  getBySlug: (slug) => apiFetch(`/reviewers/slug/${slug}`),
+  getAll: cachedGet(
+    (page = 1, limit = 50) => `${REVIEWERS_PREFIX}p${page}:l${limit}`,
+    (page = 1, limit = 50) => apiFetch(`/reviewers?page=${page}&limit=${limit}`),
+    10 * 60 * 1000
+  ),
+  getById: cachedGet(
+    (id) => `reviewers:byId:${id}`,
+    (id) => apiFetch(`/reviewers/${id}`),
+    10 * 60 * 1000
+  ),
+  getBySlug: cachedGet(
+    (slug) => `reviewers:bySlug:${slug}`,
+    (slug) => apiFetch(`/reviewers/slug/${slug}`),
+    10 * 60 * 1000
+  ),
 };
 
 // ── Library (bookmarks) ──
+const LIBRARY_KEY = "library:bookmarks";
 export const libraryAPI = {
-  get: () => apiFetch("/library"),
+  get: cachedGet(LIBRARY_KEY, () => apiFetch("/library"), 5 * 60 * 1000),
   add: (reviewerId) =>
-    apiFetch(`/library/${reviewerId}`, { method: "POST" }),
+    apiFetch(`/library/${reviewerId}`, { method: "POST" }).then((r) => {
+      invalidateCache(LIBRARY_KEY);
+      return r;
+    }),
   remove: (reviewerId) =>
-    apiFetch(`/library/${reviewerId}`, { method: "DELETE" }),
+    apiFetch(`/library/${reviewerId}`, { method: "DELETE" }).then((r) => {
+      invalidateCache(LIBRARY_KEY);
+      return r;
+    }),
 };
 
 // ── Exams ──
+const USER_HISTORY_PREFIX = "exam:user-history:";
+const REVIEWER_PROGRESS_PREFIX = "exam:reviewer-progress:";
+const DASHBOARD_KEY = "dashboard:summary";
+
+function invalidateAfterExamMutation() {
+  invalidateCache(DASHBOARD_KEY);
+  invalidateCachePrefix(USER_HISTORY_PREFIX);
+  invalidateCachePrefix(REVIEWER_PROGRESS_PREFIX);
+}
+
 export const examAPI = {
-  start: (reviewerId, restart = false) =>
-    apiFetch(`/exams/${reviewerId}/start`, { method: "POST", body: restart ? { restart: true } : undefined }),
-  saveAnswer: (attemptId, questionIndex, selectedAnswer) =>
+  start: (reviewerId, restart = false, retakeFrom = null) =>
+    apiFetch(`/exams/${reviewerId}/start`, {
+      method: "POST",
+      body: (restart || retakeFrom) ? { ...(restart && { restart: true }), ...(retakeFrom && { retakeFrom }) } : undefined,
+    }),
+  saveAnswer: (attemptId, questionIndex, selectedAnswer, remainingSeconds) =>
     apiFetch(`/exams/attempts/${attemptId}/answer`, {
       method: "PUT",
-      body: { questionIndex, selectedAnswer },
+      body: {
+        questionIndex,
+        selectedAnswer,
+        ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
+      },
     }),
   pause: (attemptId, remainingSeconds, currentIndex) =>
     apiFetch(`/exams/attempts/${attemptId}/pause`, {
@@ -83,15 +170,25 @@ export const examAPI = {
     apiFetch(`/exams/attempts/${attemptId}/submit`, {
       method: "POST",
       body: remainingSeconds != null ? { remainingSeconds } : undefined,
+    }).then((r) => {
+      invalidateAfterExamMutation();
+      return r;
     }),
   getResult: (attemptId) =>
     apiFetch(`/exams/attempts/${attemptId}`),
   getReview: (attemptId) =>
     apiFetch(`/exams/attempts/${attemptId}/review`),
-  getUserHistory: (page = 1, limit = 20) =>
-    apiFetch(`/exams/attempts/user/history?page=${page}&limit=${limit}`),
-  getReviewerProgress: (reviewerId) =>
-    apiFetch(`/exams/attempts/user/progress/${reviewerId}`),
+  getUserHistory: cachedGet(
+    (page = 1, limit = 20) => `${USER_HISTORY_PREFIX}p${page}:l${limit}`,
+    (page = 1, limit = 20) =>
+      apiFetch(`/exams/attempts/user/history?page=${page}&limit=${limit}`),
+    2 * 60 * 1000
+  ),
+  getReviewerProgress: cachedGet(
+    (reviewerId) => `${REVIEWER_PROGRESS_PREFIX}${reviewerId}`,
+    (reviewerId) => apiFetch(`/exams/attempts/user/progress/${reviewerId}`),
+    2 * 60 * 1000
+  ),
   generateShareLink: (attemptId) =>
     apiFetch(`/exams/attempts/${attemptId}/share`, { method: "POST" }),
   uploadShareImage: (attemptId, imageDataUrl) =>
@@ -126,10 +223,14 @@ export const trialAPI = {
       body: Object.keys(body).length ? body : undefined,
     });
   },
-  saveAnswer: (attemptId, questionIndex, selectedAnswer) =>
+  saveAnswer: (attemptId, questionIndex, selectedAnswer, remainingSeconds) =>
     apiFetch(`/trial-assessment/attempts/${attemptId}/answer`, {
       method: "PUT",
-      body: { questionIndex, selectedAnswer },
+      body: {
+        questionIndex,
+        selectedAnswer,
+        ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
+      },
     }),
   pause: (attemptId, remainingSeconds, currentIndex) =>
     apiFetch(`/trial-assessment/attempts/${attemptId}/pause`, {
@@ -148,10 +249,16 @@ export const trialAPI = {
 };
 
 // ── Announcement entries ──
+const WHATS_NEW_UNREAD_KEY = "whats-new:unread";
+const WHATS_NEW_LIST_KEY = "whats-new:list";
 export const announcementEntriesAPI = {
-  list: () => apiFetch("/whats-new"),
-  getUnread: () => apiFetch("/whats-new/unread"),
-  markSeen: () => apiFetch("/whats-new/seen", { method: "POST" }),
+  list: cachedGet(WHATS_NEW_LIST_KEY, () => apiFetch("/whats-new"), 5 * 60 * 1000),
+  getUnread: cachedGet(WHATS_NEW_UNREAD_KEY, () => apiFetch("/whats-new/unread"), 5 * 60 * 1000),
+  markSeen: () =>
+    apiFetch("/whats-new/seen", { method: "POST" }).then((r) => {
+      invalidateCache(WHATS_NEW_UNREAD_KEY);
+      return r;
+    }),
 };
 
 // ── Support ──
@@ -183,12 +290,25 @@ export const paymentsAPI = {
 };
 
 // ── Dashboard ──
+// Dashboard summary is volatile (sprint state, recent activity). Short TTL +
+// explicit invalidation after every mutation that affects it.
 export const dashboardAPI = {
-  get: () => apiFetch("/dashboard"),
-  generateSprint: () => apiFetch("/dashboard/sprint/generate", { method: "POST" }),
-  abandonSprint: () => apiFetch("/dashboard/sprint", { method: "DELETE" }),
+  get: cachedGet(DASHBOARD_KEY, () => apiFetch("/dashboard"), 60 * 1000),
+  generateSprint: () =>
+    apiFetch("/dashboard/sprint/generate", { method: "POST" }).then((r) => {
+      invalidateCache(DASHBOARD_KEY);
+      return r;
+    }),
+  abandonSprint: () =>
+    apiFetch("/dashboard/sprint", { method: "DELETE" }).then((r) => {
+      invalidateCache(DASHBOARD_KEY);
+      return r;
+    }),
   startTask: (taskId) =>
-    apiFetch(`/dashboard/sprint/tasks/${taskId}/start`, { method: "POST" }),
+    apiFetch(`/dashboard/sprint/tasks/${taskId}/start`, { method: "POST" }).then((r) => {
+      invalidateCache(DASHBOARD_KEY);
+      return r;
+    }),
   saveTaskAnswer: (taskId, questionIndex, selectedAnswer) =>
     apiFetch(`/dashboard/sprint/tasks/${taskId}/answer`, {
       method: "PUT",
@@ -198,6 +318,9 @@ export const dashboardAPI = {
     apiFetch(`/dashboard/sprint/tasks/${taskId}/submit`, {
       method: "POST",
       body: { answers },
+    }).then((r) => {
+      invalidateCache(DASHBOARD_KEY);
+      return r;
     }),
   getTaskReview: (taskId) =>
     apiFetch(`/dashboard/sprint/tasks/${taskId}/review`),
@@ -205,5 +328,5 @@ export const dashboardAPI = {
 
 /* ── Announcement banner (public) ───────────── */
 export const announcementAPI = {
-  get: () => apiFetch("/settings/announcement"),
+  get: cachedGet("announcement:banner", () => apiFetch("/settings/announcement"), 5 * 60 * 1000),
 };

@@ -25,6 +25,7 @@ import TrialResult from './pages/TrialResult';
 import Dashboard from './pages/Dashboard';
 import SprintTaskOverview from './pages/SprintTaskOverview';
 import SprintTaskResult from './pages/SprintTaskResult';
+import DashboardLayout from './components/DashboardLayout';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import { AOS_CONFIG } from './config/aos';
@@ -53,22 +54,24 @@ function App() {
         <Route path="/trial/exam/:id" element={<ProtectedRoute skipTrialGate><Exam isTrial /></ProtectedRoute>} />
         <Route path="/trial/results/:attemptId" element={<ProtectedRoute skipTrialGate><TrialResult /></ProtectedRoute>} />
 
-        {/* Protected dashboard routes */}
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/dashboard/all-reviewers" element={<ProtectedRoute><AllReviewers /></ProtectedRoute>} />
-        <Route path="/dashboard/library" element={<ProtectedRoute><MyLibrary /></ProtectedRoute>} />
-        <Route path="/dashboard/settings" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
-        <Route path="/dashboard/settings/update-subscription" element={<ProtectedRoute><UpdateSubscription /></ProtectedRoute>} />
-        <Route path="/dashboard/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
-        <Route path="/dashboard/announcements" element={<ProtectedRoute><Announcement /></ProtectedRoute>} />
-        <Route path="/dashboard/exam/:id/start" element={<ProtectedRoute><Exam /></ProtectedRoute>} />
-        <Route path="/dashboard/results/:attemptId" element={<ProtectedRoute><ExamResultsLoading /></ProtectedRoute>} />
-        <Route path="/dashboard/review/:attemptId" element={<ProtectedRoute><ExamReview /></ProtectedRoute>} />
-        <Route path="/dashboard/exam/:id" element={<ProtectedRoute><ExamDetails /></ProtectedRoute>} />
-        <Route path="/dashboard/sprint/task/:taskId/overview" element={<ProtectedRoute><SprintTaskOverview /></ProtectedRoute>} />
-        <Route path="/dashboard/sprint/task/:taskId" element={<ProtectedRoute><Exam /></ProtectedRoute>} />
-        <Route path="/dashboard/sprint/task/:taskId/result" element={<ProtectedRoute><SprintTaskResult /></ProtectedRoute>} />
-        <Route path="/dashboard/sprint/task/:taskId/review" element={<ProtectedRoute><ExamReview /></ProtectedRoute>} />
+        {/* Protected dashboard routes — DashNav persists via DashboardLayout (mounts once, not per nav). */}
+        <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/all-reviewers" element={<AllReviewers />} />
+          <Route path="/dashboard/library" element={<MyLibrary />} />
+          <Route path="/dashboard/settings" element={<AccountSettings />} />
+          <Route path="/dashboard/settings/update-subscription" element={<UpdateSubscription />} />
+          <Route path="/dashboard/help" element={<HelpCenter />} />
+          <Route path="/dashboard/announcements" element={<Announcement />} />
+          <Route path="/dashboard/results/:attemptId" element={<ExamResultsLoading />} />
+          <Route path="/dashboard/review/:attemptId" element={<ExamReview />} />
+          <Route path="/dashboard/exam/:id" element={<ExamDetails />} />
+          <Route path="/dashboard/sprint/task/:taskId/overview" element={<SprintTaskOverview />} />
+          <Route path="/dashboard/sprint/task/:taskId/result" element={<SprintTaskResult />} />
+          <Route path="/dashboard/sprint/task/:taskId/review" element={<ExamReview />} />
+          <Route path="/dashboard/exam/:id/start" element={<Exam />} />
+          <Route path="/dashboard/sprint/task/:taskId" element={<Exam />} />
+        </Route>
       </Routes>
     </Router>
   );

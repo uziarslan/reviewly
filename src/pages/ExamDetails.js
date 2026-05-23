@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import AOS from 'aos';
-import DashNav from '../components/DashNav';
+import Modal from '../components/Modal';
+import RecentAttempts from '../components/RecentAttempts';
 import { reviewerAPI, examAPI } from '../services/api';
 import { ExamNotesLightningIcon, MetricTimeIcon, MetricItemsIcon, MetricPassingScoreIcon, MetricStatusIcon } from '../components/Icons';
 import { TextWithNewlines } from '../utils/text';
@@ -88,7 +89,7 @@ function ExamBreakdown({ sectionDistribution, totalItems, disclaimer }) {
 
   return (
     <section
-      className="mb-8 max-w-[808px]"
+      className="mb-8 mt-[8px] max-w-[808px]"
       data-aos="fade-up"
       data-aos-duration="500"
       data-aos-delay="120"
@@ -151,50 +152,27 @@ const ExamDetails = () => {
   const fromLibrary = new URLSearchParams(location.search).get('from') === 'library';
   const [reviewer, setReviewer] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [inProgressData, setInProgressData] = useState(null); // { attemptId, answeredCount, totalQuestions, progressPercent }
-  const [completedData, setCompletedData] = useState(null); // { attemptId, correct, totalItems, passed }
+  const [inProgress, setInProgress] = useState(null);   // from getReviewerProgress
+  const [history, setHistory] = useState([]);            // completed attempts for this reviewer
+  const [confirmingNew, setConfirmingNew] = useState(false); // inline "Start New" confirm state
 
   useEffect(() => {
     if (!id) { setLoading(false); return; }
     let cancelled = false;
     async function fetchData() {
       try {
-        const [revRes, histRes] = await Promise.all([
+        const [revRes, progRes] = await Promise.all([
           reviewerAPI.getById(id),
-          examAPI.getUserHistory(1, 5),
+          examAPI.getReviewerProgress(id),
         ]);
         if (cancelled) return;
         if (revRes.success) {
           setReviewer(revRes.data);
           trackExamSelected(id, revRes.data.title);
         }
-        if (histRes.success) {
-          // Build map by reviewer id for both in_progress and completed attempts
-          const ipMap = {};
-          const completedMap = {};
-          histRes.data.forEach((attempt) => {
-            const revId = String(attempt.reviewer?._id || attempt.reviewer);
-            if (attempt.status === 'in_progress') {
-              ipMap[revId] = {
-                attemptId: attempt._id,
-                answeredCount: attempt.progress?.answeredCount || 0,
-                totalQuestions: attempt.progress?.totalQuestions || 0,
-                progressPercent: attempt.progress?.progressPercent || 0,
-                remainingSeconds: attempt.remainingSeconds ?? null,
-              };
-            } else if (attempt.status === 'submitted' || attempt.status === 'timed_out') {
-              completedMap[revId] = {
-                attemptId: attempt._id,
-                correct: attempt.result?.correct || 0,
-                totalItems: attempt.result?.totalItems || 0,
-                passed: attempt.result?.passed || false,
-              };
-            }
-          });
-          const ipData = ipMap[String(id)];
-          const completedDataResult = completedMap[String(id)];
-          if (ipData) setInProgressData(ipData);
-          if (completedDataResult) setCompletedData(completedDataResult);
+        if (progRes.success) {
+          setInProgress(progRes.data.inProgress || null);
+          setHistory(progRes.data.history || []);
         }
       } catch (err) {
         // ignore
@@ -226,7 +204,6 @@ const ExamDetails = () => {
   if (!reviewer || !exam) {
     return (
       <div className="min-h-screen bg-white">
-        <DashNav />
         <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 py-8">
           <p className="font-inter text-[#45464E]">Exam not found.</p>
           <Link
@@ -244,7 +221,6 @@ const ExamDetails = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-[24px] pb-[40px]">
         {/* Breadcrumbs */}
         <nav className="mb-[24px]" aria-label="Breadcrumb">
@@ -318,11 +294,11 @@ const ExamDetails = () => {
                   <MetricTimeIcon className="w-[22px] h-[22px] shrink-0" />
                   <div className="flex flex-col">
                     <span className="font-inter font-medium text-[12px] text-[#45464E] leading-tight">
-                      {inProgressData ? 'Remaining Time' : 'Time'}
+                      {inProgress ? 'Remaining Time' : 'Time'}
                     </span>
                     <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">
-                      {inProgressData && inProgressData.remainingSeconds != null
-                        ? formatRemainingTime(inProgressData.remainingSeconds)
+                      {inProgress?.remainingSeconds != null
+                        ? formatRemainingTime(inProgress.remainingSeconds)
                         : exam.timeFormatted}
                     </strong>
                   </div>
@@ -333,11 +309,7 @@ const ExamDetails = () => {
                   <div className="flex flex-col">
                     <span className="font-inter font-medium text-[12px] text-[#45464E] leading-tight">Total Items</span>
                     <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">
-                      {completedData
-                        ? `${completedData.correct}/${completedData.totalItems}`
-                        : inProgressData
-                          ? `${inProgressData.answeredCount}/${inProgressData.totalQuestions}`
-                          : exam.itemsCount}
+                      {exam.itemsCount}
                     </strong>
                   </div>
                 </div>
@@ -358,66 +330,80 @@ const ExamDetails = () => {
                   <MetricStatusIcon className="w-[22px] h-[22px] shrink-0" />
                   <div className="flex flex-col">
                     <span className="font-inter font-medium text-[12px] text-[#45464E] leading-tight">Status</span>
-                    {completedData ? (
-                      <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">
-                        {completedData.passed ? 'PASSED! 🎉' : 'FAILED'}
-                      </strong>
-                    ) : inProgressData ? (
-                      <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">In Progress</strong>
-                    ) : (
-                      <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">{exam.progress}</strong>
-                    )}
+                    <strong className="font-inter font-medium text-[16px] text-[#421A83] leading-tight">
+                      {inProgress
+                        ? 'In Progress'
+                        : history.length > 0
+                          ? (history[0].result?.passed ? 'PASSED! 🎉' : 'FAILED')
+                          : exam.progress}
+                    </strong>
                   </div>
                 </div>
               </div>
 
-              {/* Buttons — vary by state */}
-              <div className="flex flex-col sm:flex-row flex-wrap gap-3">
-                {completedData ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/dashboard/exam/${id}/start${fromLibrary ? '?from=library' : ''}`)}
-                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#421A83] py-[11px] px-10 rounded-[4px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
-                    >
-                      Retake Exam
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/dashboard/results/${completedData.attemptId}${fromLibrary ? '?from=library' : ''}`)}
-                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#737373] py-[11px] px-10 rounded-[4px] border border-[#737373] bg-white hover:bg-gray-50 transition-colors"
-                    >
-                      View Previous Result
-                    </button>
-                  </>
-                ) : inProgressData ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/dashboard/exam/${id}/start${fromLibrary ? '?from=library' : ''}`)}
-                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#421A83] py-[11px] px-10 rounded-[4px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
-                    >
-                      Resume Exam
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/dashboard/exam/${id}/start?restart=true${fromLibrary ? '&from=library' : ''}`)}
-                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#737373] py-[11px] px-10 rounded-[4px] border border-[#737373] bg-white hover:bg-gray-50 transition-colors"
-                    >
-                      Restart
-                    </button>
-                  </>
-                ) : (
+              {/* ── Buttons ── */}
+              {inProgress ? (
+                /* Case B — in-progress attempt exists */
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={() => navigate(`/dashboard/exam/${id}/start${fromLibrary ? '?from=library' : ''}`)}
-                    className="h-[48px] font-inter font-regular text-[16px] text-[#421A83] py-[11px] px-10 rounded-[4px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
+                    className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#421A83] py-[11px] px-10 rounded-[4px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
                   >
-                    Start Exam
+                    Continue Exam
                   </button>
-                )}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingNew(true)}
+                    className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#737373] py-[11px] px-10 rounded-[4px] border border-[#737373] bg-white hover:bg-gray-50 transition-colors"
+                  >
+                    Start New Exam
+                  </button>
+                  {history.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/dashboard/results/${history[0]._id}${fromLibrary ? '?from=library' : ''}`)}
+                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#737373] py-[11px] px-10 rounded-[4px] border border-[#737373] bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      View Latest Result
+                    </button>
+                  )}
+                </div>
+              ) : (
+                /* Case A — no active attempt */
+                <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/dashboard/exam/${id}/start${fromLibrary ? '?from=library' : ''}`)}
+                    className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#421A83] py-[11px] px-10 rounded-[4px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
+                  >
+                    Take Exam
+                  </button>
+                  {history.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/dashboard/results/${history[0]._id}${fromLibrary ? '?from=library' : ''}`)}
+                      className="w-full sm:w-auto h-[48px] font-inter font-regular text-[16px] text-[#737373] py-[11px] px-10 rounded-[4px] border border-[#737373] bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      View Latest Result
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
+
+            {/* Attempt History */}
+            {history.length > 0 && (
+              <div className="mt-[24px]">
+                <RecentAttempts
+                  attempts={history}
+                  loading={false}
+                  reviewerTitle={reviewer?.title}
+                  noPadding
+                  largeHeading
+                />
+              </div>
+            )}
 
             {/* Exam Breakdown */}
             {!(String(reviewer?.type || '').toLowerCase().includes('practice')) && reviewer?.examConfig?.sectionDistribution?.length > 0 && (
@@ -550,6 +536,38 @@ const ExamDetails = () => {
           </div>
         </div>
       </main>
+
+      <Modal
+        isOpen={confirmingNew}
+        onClose={() => setConfirmingNew(false)}
+        title="Start New Exam"
+        titleId="start-new-exam-modal-title"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmingNew(false)}
+              className="font-inter font-normal text-[14px] text-[#431C86] py-[11.5px] px-6 rounded-[8px] border border-[#431C86] bg-white hover:bg-gray-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/dashboard/exam/${id}/start?restart=true${fromLibrary ? '&from=library' : ''}`)}
+              className="font-inter font-bold text-[14px] text-[#421A83] py-[11.5px] px-6 rounded-[8px] bg-[#FACC15] hover:opacity-90 transition-opacity"
+            >
+              Yes, Start New
+            </button>
+          </>
+        }
+      >
+        <p className="font-inter font-normal text-[14px] text-[#45464E]">
+          Starting a new exam will discard your current unfinished attempt.
+        </p>
+        <p className="font-inter font-normal text-[14px] text-[#45464E]">
+          Your progress won&apos;t be saved.
+        </p>
+      </Modal>
     </div>
   );
 };

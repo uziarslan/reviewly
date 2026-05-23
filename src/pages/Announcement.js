@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import DashNav from '../components/DashNav';
+import AOS from 'aos';
 import SkeletonBlock from '../components/SkeletonBlock';
 import { announcementEntriesAPI } from '../services/api';
 
@@ -52,13 +52,21 @@ export default function Announcement() {
     };
   }, []);
 
+  useEffect(() => {
+    AOS.refresh();
+  }, [loading, entries]);
+
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
 
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-20 py-10 sm:py-14">
         {/* Header */}
-        <div className="max-w-[800px] mx-auto text-center mb-[25px] sm:mb-[40px]">
+        <div
+          className="max-w-[800px] mx-auto text-center mb-[25px] sm:mb-[40px]"
+          data-aos="fade-up"
+          data-aos-duration="500"
+          data-aos-delay="0"
+        >
           <h1 className="font-inter font-regular text-[28px] sm:text-[40px] text-[#0F172A]">
             Announcements
           </h1>
@@ -75,6 +83,9 @@ export default function Announcement() {
                 <article
                   key={idx}
                   className="bg-white rounded-[12px] border border-[#EFF0F6] shadow-[0px_1px_8px_0px_#14142B0A] pt-[24px] px-[32px] pb-[32px] animate-pulse"
+                  data-aos="fade-up"
+                  data-aos-duration="500"
+                  data-aos-delay={100 + idx * 50}
                 >
                   <div className="flex items-center gap-[8px] flex-wrap mb-[4px]">
                     <SkeletonBlock className="h-[18px] w-24" />
@@ -92,18 +103,26 @@ export default function Announcement() {
               ))}
             </>
           ) : entries.length === 0 ? (
-            <div className="bg-white rounded-[16px] border border-[#EDEAF6] px-6 py-12 text-center">
+            <div
+              className="bg-white rounded-[16px] border border-[#EDEAF6] px-6 py-12 text-center"
+              data-aos="fade-up"
+              data-aos-duration="500"
+              data-aos-delay="100"
+            >
               <p className="font-inter text-[15px] text-[#6C737F]">
                 No updates yet — check back soon. 💜
               </p>
             </div>
           ) : (
-            entries.map((e) => {
+            entries.map((e, idx) => {
               const pill = TYPE_PILL[e.type] || TYPE_PILL.new;
               return (
                 <article
                   key={e._id}
                   className="bg-white rounded-[12px] border border-[#EFF0F6] shadow-[0px_1px_8px_0px_#14142B0A] pt-[24px] px-[32px] pb-[32px]"
+                  data-aos="fade-up"
+                  data-aos-duration="500"
+                  data-aos-delay={100 + idx * 50}
                 >
                   {/* Date + pills row */}
                   <div className="flex items-center gap-[8px] flex-wrap mb-[4px]">
@@ -150,7 +169,12 @@ export default function Announcement() {
         </div>
 
         {/* Footer */}
-        <p className="font-inter text-[16px] text-[#0F172A] text-center mt-[40px]">
+        <p
+          className="font-inter text-[16px] text-[#0F172A] text-center mt-[40px]"
+          data-aos="fade-up"
+          data-aos-duration="500"
+          data-aos-delay="150"
+        >
           Have suggestions or spot an issue? Let us know through the{' '}
           <Link
             to="/dashboard/help"

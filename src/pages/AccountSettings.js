@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AOS from 'aos';
-import DashNav from '../components/DashNav';
 import FloatingField from '../components/FloatingField';
 import { useAuth } from '../context/AuthContext';
 
@@ -72,7 +71,6 @@ const AccountSettings = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <DashNav />
       <main className="max-w-[960px] mx-auto p-[24px]">
         <h1
           className="font-inter font-medium text-[20px] text-[#45464E] leading-tight my-6"
