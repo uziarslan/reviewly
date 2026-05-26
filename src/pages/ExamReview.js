@@ -79,9 +79,7 @@ function ExamReview() {
 
   const backLink = fromSprint
     ? '/dashboard'
-    : fromTrial
-      ? `/trial/results/${attemptId}`
-      : `/dashboard/results/${attemptId}${fromLibrary ? '?from=library' : ''}`;
+    : `/dashboard/results/${attemptId}${!fromTrial && fromLibrary ? '?from=library' : ''}`;
   const backLabel = fromSprint ? 'Dashboard' : 'Results';
   const backButtonLabel = fromSprint ? 'Back to Dashboard' : 'Back to Results';
 

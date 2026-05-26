@@ -547,14 +547,16 @@ const ExamResultsLoading = () => {
           {/* Card header */}
           <div className="flex items-start justify-between gap-4 mb-[28px] items-center">
             <h2 className="font-inter font-bold text-[16px] text-[#45464E] leading-snug">{title}</h2>
-            <button
-              type="button"
-              onClick={handleOpenShare}
-              className="shrink-0 flex items-center gap-[6px] font-inter font-regular text-[14px] text-[#6C737F] border-[0.5px] border-[#6C737F] bg-white hover:bg-gray-50 transition-colors py-[8px] px-[12px] rounded-[8px]"
-            >
-              <ShareOutIcon className="w-[16px] h-[16px]" />
-              Share
-            </button>
+            {(attempt.reviewer?.type || '').toLowerCase() !== 'trial_assessment' && (
+              <button
+                type="button"
+                onClick={handleOpenShare}
+                className="shrink-0 flex items-center gap-[6px] font-inter font-regular text-[14px] text-[#6C737F] border-[0.5px] border-[#6C737F] bg-white hover:bg-gray-50 transition-colors py-[8px] px-[12px] rounded-[8px]"
+              >
+                <ShareOutIcon className="w-[16px] h-[16px]" />
+                Share
+              </button>
+            )}
           </div>
 
           {/* Gauge + Stats */}
@@ -661,6 +663,7 @@ const ExamResultsLoading = () => {
               const reviewer = attempt.reviewer;
               const reviewerId = reviewer?._id;
               if (!reviewerId) return null;
+              if ((reviewer?.type || '').toLowerCase() === 'trial_assessment') return null;
               const handleClick = () => {
                 trackResultsRetakeClicked({ examName: reviewer?.title });
                 const params = new URLSearchParams({ retakeFrom: attemptId });
@@ -677,13 +680,15 @@ const ExamResultsLoading = () => {
                 </button>
               );
             })()}
-            <button
-              type="button"
-              onClick={handleOpenShare}
-              className="font-inter font-normal text-[14px] text-[#45464E] border border-[#D1D5DB] bg-white hover:bg-gray-50 transition-colors py-[11px] px-[20px] rounded-[8px] flex items-center justify-center gap-[7px] whitespace-nowrap flex-[1_1_calc(50%-5px)] min-w-[170px] sm:flex-[0_1_auto] sm:w-auto"
-            >
-              Share Mock Score Card
-            </button>
+            {(attempt.reviewer?.type || '').toLowerCase() !== 'trial_assessment' && (
+              <button
+                type="button"
+                onClick={handleOpenShare}
+                className="font-inter font-normal text-[14px] text-[#45464E] border border-[#D1D5DB] bg-white hover:bg-gray-50 transition-colors py-[11px] px-[20px] rounded-[8px] flex items-center justify-center gap-[7px] whitespace-nowrap flex-[1_1_calc(50%-5px)] min-w-[170px] sm:flex-[0_1_auto] sm:w-auto"
+              >
+                Share Mock Score Card
+              </button>
+            )}
           </div>
 
           <p className="font-inter font-normal text-[14px] text-[#45464E80]">

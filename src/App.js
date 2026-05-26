@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
@@ -21,7 +21,6 @@ import ExamResultsLoading from './pages/ExamResultsLoading';
 import ExamReview from './pages/ExamReview';
 import ShareResult from './pages/ShareResult';
 import TrialAssessment from './pages/TrialAssessment';
-import TrialResult from './pages/TrialResult';
 import Dashboard from './pages/Dashboard';
 import SprintTaskOverview from './pages/SprintTaskOverview';
 import SprintTaskResult from './pages/SprintTaskResult';
@@ -29,6 +28,11 @@ import DashboardLayout from './components/DashboardLayout';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
 import { AOS_CONFIG } from './config/aos';
+
+function TrialResultRedirect() {
+  const { attemptId } = useParams();
+  return <Navigate to={`/dashboard/results/${attemptId}`} replace />;
+}
 
 function App() {
   useEffect(() => {
@@ -52,7 +56,7 @@ function App() {
         {/* Trial assessment flow (shown once for new/existing users) */}
         <Route path="/trial" element={<ProtectedRoute skipTrialGate><TrialAssessment /></ProtectedRoute>} />
         <Route path="/trial/exam/:id" element={<ProtectedRoute skipTrialGate><Exam isTrial /></ProtectedRoute>} />
-        <Route path="/trial/results/:attemptId" element={<ProtectedRoute skipTrialGate><TrialResult /></ProtectedRoute>} />
+        <Route path="/trial/results/:attemptId" element={<TrialResultRedirect />} />
 
         {/* Protected dashboard routes — DashNav persists via DashboardLayout (mounts once, not per nav). */}
         <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>

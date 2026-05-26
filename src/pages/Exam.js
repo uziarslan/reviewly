@@ -4,6 +4,7 @@ import ExamSkeleton from '../components/skeletons/ExamSkeleton';
 import Modal from '../components/Modal';
 import ReportModal from '../components/ReportModal';
 import { examAPI, reviewerAPI, trialAPI, dashboardAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 import { trackExamStarted, trackExamCompleted } from '../services/analytics';
 
@@ -60,6 +61,7 @@ function Exam({ isTrial = false }) {
   const routeId = id || taskId;
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, setUser } = useAuth();
   const queryParams = new URLSearchParams(location.search);
   const fromLibrary = !isTrial && queryParams.get('from') === 'library';
   const fromSprint = !isTrial && (Boolean(taskId) || queryParams.get('from') === 'sprint');
@@ -88,7 +90,7 @@ function Exam({ isTrial = false }) {
       : { start: examAPI.start, saveAnswer: examAPI.saveAnswer, pause: examAPI.pause, submit: examAPI.submit };
   }, [fromSprint, isTrial]);
   const beaconPath = useMemo(() => isTrial ? 'trial-assessment' : 'exams', [isTrial]);
-  const resultsPath = isTrial ? '/trial/results' : '/dashboard/results';
+  const resultsPath = '/dashboard/results';
 
   // Exam data from API
   const [attemptId, setAttemptId] = useState(null);
@@ -477,6 +479,9 @@ function Exam({ isTrial = false }) {
             duration: res.data?.result?.duration,
             totalQuestions: totalQuestions,
           });
+          if (isTrial && user && user.trialAssessment !== true) {
+            setUser({ ...user, trialAssessment: true });
+          }
           setShowSubmitModal(false);
           navigate(
             `${resultsPath}/${attemptId}${!isTrial && fromLibrary ? '?from=library' : ''}`,
