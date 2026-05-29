@@ -180,32 +180,32 @@ const MyLibrary = () => {
                       </span>
                     </div>
                   </div>
-                  <h2 className="font-inter text-[#45464E] font-semibold text-[16px] mb-3">
+                  <h2 className="font-inter text-[#45464E] font-medium text-[14px] mb-[16px]">
                     {card.title}
                   </h2>
-                  <p className="font-inter text-[#64748B] text-[15px] leading-[20px] mb-4 font-normal flex-1">
+                  <p className="font-inter text-[#45464E] text-[13px] leading-[20px] mb-[16px] font-normal flex-1">
                     {card.description?.full ?? ''}
                   </p>
-                  <div className="flex flex-wrap items-center gap-[5px] text-sm text-[#0F172A] mb-4">
-                    <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[14px] text-[#45464E]">
+                  <div className="flex flex-wrap items-center gap-[5px] text-[12px] text-[#45464E] mb-4">
+                    <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[#45464E]">
                       📝 {details.items ?? (card.examDetails?.itemsCount ? `${card.examDetails.itemsCount} items` : '—')}
                     </span>
-                    <span className="text-[#45464E] font-inter font-normal not-italic text-[14px]">•</span>
-                    <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[14px] text-[#45464E]">
+                    <span className="text-[#45464E] font-inter font-normal not-italic">•</span>
+                    <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[#45464E]">
                       ⏱️ {details.duration ?? '—'}
                     </span>
                     {details.passingRate != null && (
                       <>
-                        <span className="text-[#45464E] font-inter font-normal not-italic text-[14px]">•</span>
-                        <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[14px] text-[#45464E]">
+                        <span className="text-[#45464E] font-inter font-normal not-italic">•</span>
+                        <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[#45464E]">
                           🎯 Passing rate: {details.passingRate}
                         </span>
                       </>
                     )}
                     {details.accessLevel != null && (
                       <>
-                        <span className="text-[#45464E] font-inter font-normal not-italic text-[14px]">•</span>
-                        <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[14px] text-[#45464E]">
+                        <span className="text-[#45464E] font-inter font-normal not-italic">•</span>
+                        <span className="inline-flex items-center gap-1.5 font-inter font-normal not-italic text-[#45464E]">
                           📘 {details.accessLevel}
                         </span>
                       </>
