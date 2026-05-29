@@ -75,9 +75,13 @@ const AllReviewers = () => {
   }, [reviewers]);
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return reviewers;
+    const EXCLUDED_TYPES = new Set(['mock-free-1', 'mock-free-2']);
+    const base = reviewers.filter(
+      (card) => !EXCLUDED_TYPES.has(String(card.type || '').toLowerCase())
+    );
+    if (!search.trim()) return base;
     const q = search.trim().toLowerCase();
-    return reviewers.filter(
+    return base.filter(
       (card) =>
         card.title.toLowerCase().includes(q) ||
         (card.type && String(card.type).toLowerCase().includes(q))

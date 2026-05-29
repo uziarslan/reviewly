@@ -158,7 +158,7 @@ const UpgradeToPremium = () => {
               <div className="font-inter text-[#45464E] text-[13px] sm:text-[15px] lg:text-[16px]">
                 <p className="font-bold mb-2">Temporary payment setup</p>
                 <p className="leading-[1.7]">
-                  Payments are currently received via our Product Lead (Jochelle Santos) while we finalize our official merchant account.<br />
+                  Payments are currently received via our Product Lead (Jasmine Rojas) while we finalize our official merchant account.<br />
                   All payments are verified and securely applied to your Reviewly account.
                 </p>
               </div>
@@ -203,108 +203,108 @@ const UpgradeToPremium = () => {
               </div>
             </div>
           ) : (
-          <>
-          <p className="font-inter text-[#45464E] text-[13px] sm:text-[15px] lg:text-[16px] mb-[16px] sm:mb-[24px]">
-            Already paid? Fill this out so we can activate your Premium access.
-          </p>
-
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            {/* Email */}
-            <div className="w-full sm:max-w-[440px]">
-              <FloatingField
-                id="email"
-                label="Email Address"
-                type="email"
-                value={form.email}
-                onChange={(val) => setForm({ ...form, email: val })}
-                required
-              />
-              <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">Use the same email you used to sign in to Reviewly.</span>
-            </div>
-
-            {/* GCash fields */}
-            <div className="flex flex-col sm:flex-row gap-[16px]">
-              <div className="flex-1">
-                <FloatingField
-                  id="gcashRef"
-                  label="GCash Reference Number"
-                  value={form.gcashRef}
-                  onChange={(val) => setForm({ ...form, gcashRef: val })}
-                  required
-                />
-                <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">You can find this in your GCash receipt after payment.</span>
-              </div>
-              <div className="flex-1">
-                <FloatingField
-                  id="gcashName"
-                  label="GCash Account Name"
-                  value={form.gcashName}
-                  onChange={(val) => setForm({ ...form, gcashName: val })}
-                  required
-                />
-                <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">This helps us verify your payment faster.</span>
-              </div>
-            </div>
-
-            {/* Proof of payment upload */}
-            <div className="flex flex-col gap-[16px] sm:gap-[24px]">
-              <div
-                className={`rounded-[8px] border border-[#D2D6DB] py-[20px] sm:py-[32px] px-[16px] sm:px-[24px] flex flex-col sm:flex-row items-start gap-4 cursor-pointer transition-colors ${dragOver ? 'bg-[#F5F4FF] border-[#6137A8]' : 'bg-white'}`}
-                onClick={() => fileInputRef.current.click()}
-                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-              >
-                <div className="flex-1">
-                  <p className="font-inter text-[#111927] text-[13px] sm:text-[14px] mb-[6px] sm:mb-[8px]">Proof of payment</p>
-                  <p className="font-inter text-[#6C737F] text-[12px] sm:text-[14px]">
-                    Upload a screenshot of your GCash payment receipt <em>(recommended)</em>
-                  </p>
-                </div>
-                <div className="flex flex-row items-center gap-[12px] sm:gap-[16px] sm:py-[48px] sm:px-[56px]">
-                  <div className="w-[48px] h-[48px] sm:w-[64px] sm:h-[64px] rounded-full bg-[#E5E7EB] flex items-center justify-center flex-shrink-0">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#45464E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                  </div>
-                  <div className="flex flex-col">
-                    <p className="font-inter text-[#111927] text-[12px] sm:text-[14px] mb-[4px] sm:mb-[8px]">
-                      {form.proof ? form.proof.name : 'Click to upload or drag and drop'}
-                    </p>
-                    {!form.proof && <p className="font-inter text-[#6C737F] text-[11px] sm:text-[14px]">(JPG or PNG file)</p>}
-                  </div>
-                </div>
-              </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg"
-                className="hidden"
-                onChange={(e) => handleFile(e.target.files[0])}
-              />
-            </div>
-
-            {submitError && (
-              <p className="font-inter text-[13px] sm:text-[14px] text-[#DC2626]">
-                {submitError}
+            <>
+              <p className="font-inter text-[#45464E] text-[13px] sm:text-[15px] lg:text-[16px] mb-[16px] sm:mb-[24px]">
+                Already paid? Fill this out so we can activate your Premium access.
               </p>
-            )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full sm:w-auto self-start px-[20px] sm:px-[28px] py-[10px] sm:h-[48px] rounded-[8px] bg-[#FFC92A] hover:bg-[#f0bb1f] font-inter font-medium text-[#421A83] text-[14px] sm:text-[16px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {submitting ? 'Submitting…' : 'Confirm Payment'}
-            </button>
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                {/* Email */}
+                <div className="w-full sm:max-w-[440px]">
+                  <FloatingField
+                    id="email"
+                    label="Email Address"
+                    type="email"
+                    value={form.email}
+                    onChange={(val) => setForm({ ...form, email: val })}
+                    required
+                  />
+                  <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">Use the same email you used to sign in to Reviewly.</span>
+                </div>
 
-            <p className="font-inter text-[#45464E] text-[12px] sm:text-[14px] lg:text-[16px]">
-              Make sure your email matches your Reviewly account so we can activate access correctly.
-            </p>
-          </form>
-          </>
+                {/* GCash fields */}
+                <div className="flex flex-col sm:flex-row gap-[16px]">
+                  <div className="flex-1">
+                    <FloatingField
+                      id="gcashRef"
+                      label="GCash Reference Number"
+                      value={form.gcashRef}
+                      onChange={(val) => setForm({ ...form, gcashRef: val })}
+                      required
+                    />
+                    <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">You can find this in your GCash receipt after payment.</span>
+                  </div>
+                  <div className="flex-1">
+                    <FloatingField
+                      id="gcashName"
+                      label="GCash Account Name"
+                      value={form.gcashName}
+                      onChange={(val) => setForm({ ...form, gcashName: val })}
+                      required
+                    />
+                    <span className="font-inter text-[#6C737F] text-[11px] sm:text-[12px] mt-1 block">This helps us verify your payment faster.</span>
+                  </div>
+                </div>
+
+                {/* Proof of payment upload */}
+                <div className="flex flex-col gap-[16px] sm:gap-[24px]">
+                  <div
+                    className={`rounded-[8px] border border-[#D2D6DB] py-[20px] sm:py-[32px] px-[16px] sm:px-[24px] flex flex-col sm:flex-row items-start gap-4 cursor-pointer transition-colors ${dragOver ? 'bg-[#F5F4FF] border-[#6137A8]' : 'bg-white'}`}
+                    onClick={() => fileInputRef.current.click()}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={handleDrop}
+                  >
+                    <div className="flex-1">
+                      <p className="font-inter text-[#111927] text-[13px] sm:text-[14px] mb-[6px] sm:mb-[8px]">Proof of payment</p>
+                      <p className="font-inter text-[#6C737F] text-[12px] sm:text-[14px]">
+                        Upload a screenshot of your GCash payment receipt <em>(recommended)</em>
+                      </p>
+                    </div>
+                    <div className="flex flex-row items-center gap-[12px] sm:gap-[16px] sm:py-[48px] sm:px-[56px]">
+                      <div className="w-[48px] h-[48px] sm:w-[64px] sm:h-[64px] rounded-full bg-[#E5E7EB] flex items-center justify-center flex-shrink-0">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#45464E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                          <polyline points="17 8 12 3 7 8" />
+                          <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                      </div>
+                      <div className="flex flex-col">
+                        <p className="font-inter text-[#111927] text-[12px] sm:text-[14px] mb-[4px] sm:mb-[8px]">
+                          {form.proof ? form.proof.name : 'Click to upload or drag and drop'}
+                        </p>
+                        {!form.proof && <p className="font-inter text-[#6C737F] text-[11px] sm:text-[14px]">(JPG or PNG file)</p>}
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    className="hidden"
+                    onChange={(e) => handleFile(e.target.files[0])}
+                  />
+                </div>
+
+                {submitError && (
+                  <p className="font-inter text-[13px] sm:text-[14px] text-[#DC2626]">
+                    {submitError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full sm:w-auto self-start px-[20px] sm:px-[28px] py-[10px] sm:h-[48px] rounded-[8px] bg-[#FFC92A] hover:bg-[#f0bb1f] font-inter font-medium text-[#421A83] text-[14px] sm:text-[16px] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {submitting ? 'Submitting…' : 'Confirm Payment'}
+                </button>
+
+                <p className="font-inter text-[#45464E] text-[12px] sm:text-[14px] lg:text-[16px]">
+                  Make sure your email matches your Reviewly account so we can activate access correctly.
+                </p>
+              </form>
+            </>
           )}
         </div>
       </main>
