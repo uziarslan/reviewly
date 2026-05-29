@@ -96,9 +96,9 @@ const MyLibrary = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F4FF]">
-      <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-0 pb-16">
+      <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-6 pb-16">
         <div
-          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 my-6"
+          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6"
           data-aos="fade-up"
           data-aos-duration="500"
           data-aos-delay="0"

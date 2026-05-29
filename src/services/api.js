@@ -151,6 +151,9 @@ export const examAPI = {
     apiFetch(`/exams/${reviewerId}/start`, {
       method: "POST",
       body: (restart || retakeFrom) ? { ...(restart && { restart: true }), ...(retakeFrom && { retakeFrom }) } : undefined,
+    }).then((r) => {
+      invalidateAfterExamMutation();
+      return r;
     }),
   saveAnswer: (attemptId, questionIndex, selectedAnswer, remainingSeconds) =>
     apiFetch(`/exams/attempts/${attemptId}/answer`, {
@@ -165,6 +168,9 @@ export const examAPI = {
     apiFetch(`/exams/attempts/${attemptId}/pause`, {
       method: "PUT",
       body: { remainingSeconds, currentIndex },
+    }).then((r) => {
+      invalidateAfterExamMutation();
+      return r;
     }),
   submit: (attemptId, remainingSeconds) =>
     apiFetch(`/exams/attempts/${attemptId}/submit`, {
