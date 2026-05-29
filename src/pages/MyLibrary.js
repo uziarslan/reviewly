@@ -150,7 +150,7 @@ const MyLibrary = () => {
               return (
                 <div
                   key={card._id}
-                  className="w-full max-w-[410.67px] min-w-0 bg-white rounded-[12px] p-[24px] text-left shadow-[0px_2px_4px_0px_#00000026] flex flex-col"
+                  className="w-full max-w-[410.67px] min-w-0 bg-white border border-[#EFF0F6] rounded-[12px] p-[24px] text-left shadow-[0px_1px_8px_0px_#14142B0A] flex flex-col"
                   data-aos="fade-up"
                   data-aos-duration="500"
                   data-aos-delay={100 + index * 50}
@@ -184,8 +184,6 @@ const MyLibrary = () => {
                     {card.title}
                   </h2>
                   <p className="font-inter text-[#64748B] text-[15px] leading-[20px] mb-4 font-normal flex-1">
-                    <span className="font-semibold">{card.description?.short ?? ''}</span>
-                    <br />
                     {card.description?.full ?? ''}
                   </p>
                   <div className="flex flex-wrap items-center gap-[5px] text-sm text-[#0F172A] mb-4">

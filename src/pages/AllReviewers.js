@@ -75,13 +75,9 @@ const AllReviewers = () => {
   }, [reviewers]);
 
   const filtered = useMemo(() => {
-    const EXCLUDED_TYPES = new Set(['mock-free-1', 'mock-free-2']);
-    const base = reviewers.filter(
-      (card) => !EXCLUDED_TYPES.has(String(card.type || '').toLowerCase())
-    );
-    if (!search.trim()) return base;
+    if (!search.trim()) return reviewers;
     const q = search.trim().toLowerCase();
-    return base.filter(
+    return reviewers.filter(
       (card) =>
         card.title.toLowerCase().includes(q) ||
         (card.type && String(card.type).toLowerCase().includes(q))
@@ -141,7 +137,7 @@ const AllReviewers = () => {
     return (
       <div
         key={card._id}
-        className="w-full max-w-[410.67px] min-w-0 bg-white rounded-[12px] p-[24px] text-left shadow-[0px_2px_4px_0px_#00000026] flex flex-col"
+        className="w-full max-w-[410.67px] min-w-0 bg-white border border-[#EFF0F6] rounded-[12px] p-[24px] text-left shadow-[0px_1px_8px_0px_#14142B0A] flex flex-col"
         data-aos="fade-up"
         data-aos-duration="500"
         data-aos-delay={100 + index * 50}
@@ -184,12 +180,10 @@ const AllReviewers = () => {
             </span>
           </div>
         </div>
-        <h2 className="font-inter text-[#45464E] font-semibold text-[16px] mb-3">
+        <h2 className="font-inter text-[#45464E] font-medium text-[14px] mb-[16px]">
           {card.title}
         </h2>
-        <p className="font-inter text-[#64748B] text-[15px] leading-[20px] mb-4 font-normal flex-1">
-          <span className="font-semibold">{card.description?.short ?? ''}</span>
-          <br />
+        <p className="font-inter text-[#45464E] text-[13px] leading-[20px] mb-[16px] font-normal flex-1">
           {card.description?.full ?? ''}
         </p>
         <div className="flex flex-wrap items-center gap-[5px] text-sm text-[#0F172A] mb-4">
@@ -241,7 +235,8 @@ const AllReviewers = () => {
             <button
               type="button"
               onClick={() => navigate(`/dashboard/exam/${card._id}`)}
-              className="font-inter font-semibold text-[#421A83] text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] bg-[#FFC92A] hover:opacity-95 transition-opacity shrink-0"
+              className={`font-inter font-semibold text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] hover:opacity-95 transition-opacity shrink-0 ${isFree ? 'bg-[#FFC92A] text-[#421A83]' : 'bg-[#6E43B9] text-white'
+                }`}
             >
               Resume Exam
             </button>
@@ -252,7 +247,8 @@ const AllReviewers = () => {
               </div>
               <div className="h-2 w-full rounded-[20px] bg-[#D9D9D9] overflow-hidden">
                 <div
-                  className="h-full rounded-[20px] bg-[#FFC92A] transition-all duration-300"
+                  className={`h-full rounded-[20px] transition-all duration-300 ${isFree ? 'bg-[#FFC92A]' : 'bg-[#6E43B9]'
+                    }`}
                   style={{ width: `${inProgressData.progressPercent}%` }}
                 />
               </div>
@@ -262,7 +258,8 @@ const AllReviewers = () => {
           <button
             type="button"
             onClick={() => navigate(`/dashboard/exam/${card._id}`)}
-            className="max-w-[140px] font-inter font-semibold text-[#421A83] text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] bg-[#FFC92A] hover:opacity-95 transition-opacity"
+            className={`max-w-[140px] font-inter font-semibold text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] hover:opacity-95 transition-opacity ${isFree ? 'bg-[#FFC92A] text-[#421A83]' : 'bg-[#6E43B9] text-white'
+              }`}
           >
             View Exam
           </button>
@@ -270,9 +267,8 @@ const AllReviewers = () => {
           <button
             type="button"
             onClick={() => navigate(`/dashboard/exam/${card._id}`)}
-            className={`max-w-[140px] font-inter font-semibold text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] hover:opacity-95 transition-opacity flex items-center justify-center gap-1 ${
-              isFree ? 'bg-[#FFC92A] text-[#421A83]' : 'bg-[#6E43B9] text-white'
-            }`}
+            className={`max-w-[140px] font-inter font-semibold text-[14px] sm:text-[16px] py-3 px-4 rounded-[8px] hover:opacity-95 transition-opacity flex items-center justify-center gap-1 ${isFree ? 'bg-[#FFC92A] text-[#421A83]' : 'bg-[#6E43B9] text-white'
+              }`}
           >
             {isFree ? 'Start Free →' : 'Start Exam →'}
           </button>
