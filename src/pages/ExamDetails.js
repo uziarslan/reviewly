@@ -235,21 +235,27 @@ const ExamDetails = () => {
         </nav>
 
         {/* Top banner (spans above all cards) */}
-        <div
-          className="w-full h-[190px] rounded-[8px] bg-gradient-to-br from-[#6E43B9]/20 to-[#421983]/30 flex items-center justify-center mb-[16px] overflow-hidden"
-          data-aos="fade-up"
-          data-aos-duration="500"
-        >
-          {exam.bannerImage ? (
-            <img
-              src={BANNER_IMAGE_MAP[exam.bannerImage]}
-              alt=""
-              className="w-full h-full object-cover object-center"
-            />
-          ) : (
-            <span className="font-inter text-[#6E43B9]/60 text-sm">Banner image placeholder</span>
-          )}
-        </div>
+        {/*
+          TEMP: Hide banner for "mock-free" reviewers until the final image is ready.
+          Uncomment the block (and remove this wrapper) once the asset is added.
+        */}
+        {!String(reviewer?.type || '').toLowerCase().startsWith('mock-free') && (
+          <div
+            className="w-full h-[190px] rounded-[8px] bg-gradient-to-br from-[#6E43B9]/20 to-[#421983]/30 flex items-center justify-center mb-[16px] overflow-hidden"
+            data-aos="fade-up"
+            data-aos-duration="500"
+          >
+            {exam.bannerImage ? (
+              <img
+                src={BANNER_IMAGE_MAP[exam.bannerImage]}
+                alt=""
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <span className="font-inter text-[#6E43B9]/60 text-sm">Banner image placeholder</span>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-[24px] items-start">
           {/* Left column: title, metrics, button, coverage — first on mobile (top), left on lg */}
