@@ -4,6 +4,8 @@ import AOS from 'aos';
 import Modal from '../components/Modal';
 import RecentAttempts from '../components/RecentAttempts';
 import { reviewerAPI, examAPI } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { canAccessReviewer } from '../utils/subscription';
 import { ExamNotesLightningIcon, MetricTimeIcon, MetricItemsIcon, MetricPassingScoreIcon, MetricStatusIcon } from '../components/Icons';
 import { TextWithNewlines } from '../utils/text';
 import ExamDetailsSkeleton from '../components/skeletons/ExamDetailsSkeleton';
@@ -149,6 +151,7 @@ const ExamDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const fromLibrary = new URLSearchParams(location.search).get('from') === 'library';
   const [reviewer, setReviewer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -158,6 +161,9 @@ const ExamDetails = () => {
 
   useEffect(() => {
     if (!id) { setLoading(false); return; }
+    // Wait until auth has resolved so the premium guard below sees the real
+    // user (avoids redirecting a paying user mid-hydration on a hard refresh).
+    if (authLoading) return;
     let cancelled = false;
     async function fetchData() {
       try {
@@ -167,6 +173,13 @@ const ExamDetails = () => {
         ]);
         if (cancelled) return;
         if (revRes.success) {
+          // URL guard: a free user landing directly on a premium exam (e.g. the
+          // full mock) is redirected to the upgrade page instead of being able
+          // to start it.
+          if (!canAccessReviewer(revRes.data, { isAuthenticated, user })) {
+            navigate('/dashboard/settings/update-subscription', { replace: true });
+            return;
+          }
           setReviewer(revRes.data);
           trackExamSelected(id, revRes.data.title);
         }
@@ -182,7 +195,7 @@ const ExamDetails = () => {
     }
     fetchData();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, authLoading, isAuthenticated, user, navigate]);
 
   const exam = reviewer?.examDetails;
 

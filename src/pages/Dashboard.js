@@ -574,6 +574,12 @@ const Dashboard = () => {
   };
   const onTakeMock = () => {
     trackDashboardTakeMockClicked({ planType: user?.subscription?.plan || 'free' });
+    // Full mock is a premium exam type. Free users hit the paywall instead of
+    // being routed straight into the exam (closes the dashboard back-door).
+    if (!isPremium) {
+      setPaywallVariant('additional_mock');
+      return;
+    }
     if (mockReviewerId) navigate(`/dashboard/exam/${mockReviewerId}`);
     else navigate('/dashboard/all-reviewers');
   };
