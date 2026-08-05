@@ -53,7 +53,7 @@ export function invalidateCachePrefix(prefix) {
 /**
  * Wrapper around fetch that includes credentials and handles JSON.
  */
-async function apiFetch(endpoint, options = {}) {
+export async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem("reviewly_token");
 
   const config = {
@@ -73,8 +73,26 @@ async function apiFetch(endpoint, options = {}) {
     config.body = JSON.stringify(options.body);
   }
 
-  const res = await fetch(`${API_BASE}${endpoint}`, config);
-  const data = await res.json();
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${endpoint}`, config);
+  } catch (cause) {
+    const err = new Error("Unable to reach the server. Check your connection and try again.");
+    err.status = 0;
+    err.isNetworkError = true;
+    err.cause = cause;
+    throw err;
+  }
+
+  const responseText = await res.text();
+  let data = {};
+  if (responseText) {
+    try {
+      data = JSON.parse(responseText);
+    } catch (_) {
+      data = { message: res.ok ? "Invalid server response" : `Server request failed (${res.status})` };
+    }
+  }
 
   if (!res.ok) {
     const err = new Error(data.message || "API request failed");
@@ -84,6 +102,10 @@ async function apiFetch(endpoint, options = {}) {
   }
 
   return data;
+}
+
+export function isAuthenticationError(err) {
+  return err?.status === 401;
 }
 
 // ── Auth ──
@@ -164,6 +186,15 @@ export const examAPI = {
         ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
       },
     }),
+  saveAnswers: (attemptId, answers, remainingSeconds, currentIndex) =>
+    apiFetch(`/exams/attempts/${attemptId}/answer`, {
+      method: "PUT",
+      body: {
+        answers,
+        ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
+        ...(Number.isInteger(currentIndex) ? { currentIndex } : {}),
+      },
+    }),
   pause: (attemptId, remainingSeconds, currentIndex) =>
     apiFetch(`/exams/attempts/${attemptId}/pause`, {
       method: "PUT",
@@ -172,10 +203,13 @@ export const examAPI = {
       invalidateAfterExamMutation();
       return r;
     }),
-  submit: (attemptId, remainingSeconds) =>
+  submit: (attemptId, remainingSeconds, answers) =>
     apiFetch(`/exams/attempts/${attemptId}/submit`, {
       method: "POST",
-      body: remainingSeconds != null ? { remainingSeconds } : undefined,
+      body: {
+        ...(remainingSeconds != null ? { remainingSeconds } : {}),
+        ...(answers && typeof answers === "object" ? { answers } : {}),
+      },
     }).then((r) => {
       invalidateAfterExamMutation();
       return r;
@@ -238,15 +272,27 @@ export const trialAPI = {
         ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
       },
     }),
+  saveAnswers: (attemptId, answers, remainingSeconds, currentIndex) =>
+    apiFetch(`/trial-assessment/attempts/${attemptId}/answer`, {
+      method: "PUT",
+      body: {
+        answers,
+        ...(Number.isFinite(remainingSeconds) ? { remainingSeconds } : {}),
+        ...(Number.isInteger(currentIndex) ? { currentIndex } : {}),
+      },
+    }),
   pause: (attemptId, remainingSeconds, currentIndex) =>
     apiFetch(`/trial-assessment/attempts/${attemptId}/pause`, {
       method: "PUT",
       body: { remainingSeconds, currentIndex },
     }),
-  submit: (attemptId, remainingSeconds) =>
+  submit: (attemptId, remainingSeconds, answers) =>
     apiFetch(`/trial-assessment/attempts/${attemptId}/submit`, {
       method: "POST",
-      body: remainingSeconds != null ? { remainingSeconds } : undefined,
+      body: {
+        ...(remainingSeconds != null ? { remainingSeconds } : {}),
+        ...(answers && typeof answers === "object" ? { answers } : {}),
+      },
     }),
   abandon: (attemptId) =>
     apiFetch(`/trial-assessment/attempts/${attemptId}/abandon`, { method: "POST" }),

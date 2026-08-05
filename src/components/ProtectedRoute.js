@@ -14,9 +14,26 @@ import DashboardPageSkeleton from "./skeletons/DashboardPageSkeleton";
  *     This catches legacy users created before examType existed.
  */
 const ProtectedRoute = ({ children, skipTrialGate = false }) => {
-  const { isAuthenticated, loading, user } = useAuth();
+  const { isAuthenticated, loading, user, sessionError, retrySession } = useAuth();
 
   if (loading) return <DashboardPageSkeleton />;
+
+  if (sessionError) {
+    return (
+      <div className="min-h-screen bg-[#F5F4FF] flex items-center justify-center px-6">
+        <div className="max-w-md w-full bg-white rounded-[12px] p-6 text-center">
+          <p className="font-inter text-[15px] text-[#45464E] mb-4">{sessionError}</p>
+          <button
+            type="button"
+            onClick={retrySession}
+            className="font-inter font-semibold text-[14px] text-[#421A83] py-2.5 px-6 rounded-[8px] bg-[#FACC15]"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/" replace />;

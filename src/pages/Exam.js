@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import ExamSkeleton from '../components/skeletons/ExamSkeleton';
 import Modal from '../components/Modal';
 import ReportModal from '../components/ReportModal';
-import { examAPI, reviewerAPI, trialAPI, dashboardAPI } from '../services/api';
+import { authAPI, examAPI, reviewerAPI, trialAPI, dashboardAPI } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
 import { trackExamStarted, trackExamCompleted } from '../services/analytics';
@@ -18,6 +18,16 @@ function secondsToTimeStr(totalSec) {
 }
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
+
+function submissionErrorMessage(err) {
+  if (err?.status === 401) {
+    return 'Your session needs to be renewed. Sign in again in another tab, then return here and retry. Your answers remain on this page.';
+  }
+  if (err?.status === 429) {
+    return 'The server is receiving too many requests. Your answers remain on this page; wait a moment and retry.';
+  }
+  return 'We could not confirm the submission. Your answers remain on this page. Check your connection and retry.';
+}
 
 /** Section → color map (matches Figma design). */
 const SECTION_TAG_COLORS = {
@@ -86,8 +96,8 @@ function Exam({ isTrial = false }) {
       };
     }
     return isTrial
-      ? { start: trialAPI.start, saveAnswer: trialAPI.saveAnswer, pause: trialAPI.pause, submit: trialAPI.submit }
-      : { start: examAPI.start, saveAnswer: examAPI.saveAnswer, pause: examAPI.pause, submit: examAPI.submit };
+      ? { start: trialAPI.start, saveAnswer: trialAPI.saveAnswer, saveAnswers: trialAPI.saveAnswers, pause: trialAPI.pause, submit: trialAPI.submit }
+      : { start: examAPI.start, saveAnswer: examAPI.saveAnswer, saveAnswers: examAPI.saveAnswers, pause: examAPI.pause, submit: examAPI.submit };
   }, [fromSprint, isTrial]);
   const beaconPath = useMemo(() => isTrial ? 'trial-assessment' : 'exams', [isTrial]);
   const resultsPath = '/dashboard/results';
@@ -115,7 +125,8 @@ function Exam({ isTrial = false }) {
   const [showReloadWarningModal, setShowReloadWarningModal] = useState(!fromSprint);
   const [showReportModal, setShowReportModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [saveStatus, setSaveStatus] = useState(null); // null | 'saving' | 'saved'
+  const [saveStatus, setSaveStatus] = useState(null); // null | 'saving' | 'saved' | 'error'
+  const [submitError, setSubmitError] = useState(null);
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const startTsRef = useRef(Date.now());
@@ -123,6 +134,9 @@ function Exam({ isTrial = false }) {
   const timerRef = useRef(null);
   const debounceTimerRef = useRef(null);
   const pendingAnswersRef = useRef({}); // { [questionIndex]: selectedAnswer }
+  const answerSnapshotRef = useRef({});
+  const flushPromiseRef = useRef(null);
+  const currentIndexRef = useRef(0);
   // Prevents React StrictMode's double effect invocation from firing two startExam requests.
   // cancelledRef is a ref (not a local var) so Effect 2 in StrictMode can reset it,
   // unblocking Effect 1's in-flight loadExam from freezing the loading state.
@@ -133,28 +147,48 @@ function Exam({ isTrial = false }) {
   const examFrozen = timeUp || showReloadWarningModal || loadingExam;
 
   const flushPendingAnswers = useCallback(async () => {
-    const pending = pendingAnswersRef.current;
-    const entries = Object.entries(pending);
-    if (entries.length === 0 || !attemptId) return;
-    pendingAnswersRef.current = {};
+    if (!attemptId) return;
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    setSaveStatus('saving');
-    // Piggyback current remaining time on the answer save so the server can persist it.
-    const liveRemaining = endTimeRef.current
-      ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
-      : null;
+
+    if (!flushPromiseRef.current) {
+      flushPromiseRef.current = (async () => {
+        while (Object.keys(pendingAnswersRef.current).length > 0) {
+          const batch = pendingAnswersRef.current;
+          pendingAnswersRef.current = {};
+          setSaveStatus('saving');
+          const liveRemaining = endTimeRef.current
+            ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
+            : null;
+          try {
+            if (api.saveAnswers) {
+              await api.saveAnswers(attemptId, batch, liveRemaining, currentIndexRef.current);
+            } else {
+              for (const [questionIndexStr, selectedAnswer] of Object.entries(batch)) {
+                await api.saveAnswer(attemptId, parseInt(questionIndexStr, 10), selectedAnswer, liveRemaining);
+              }
+            }
+          } catch (err) {
+            // Put the failed batch back. Any newer choice for the same question wins.
+            pendingAnswersRef.current = { ...batch, ...pendingAnswersRef.current };
+            setSaveStatus('error');
+            throw err;
+          }
+        }
+        setSaveStatus('saved');
+        setTimeout(() => setSaveStatus(null), 2000);
+      })().finally(() => {
+        flushPromiseRef.current = null;
+      });
+    }
+
     try {
-      for (const [questionIndexStr, selectedAnswer] of entries) {
-        await api.saveAnswer(attemptId, parseInt(questionIndexStr, 10), selectedAnswer, liveRemaining);
-      }
-      setSaveStatus('saved');
-      setTimeout(() => setSaveStatus(null), 2000);
+      await flushPromiseRef.current;
     } catch (err) {
       console.error('Failed to save answers:', err);
-      setSaveStatus(null);
+      throw err;
     }
   }, [attemptId, api]);
 
@@ -172,6 +206,11 @@ function Exam({ isTrial = false }) {
 
     async function loadExam() {
       try {
+        // Renew a still-valid session immediately before a potentially long
+        // exam. This also covers tabs that have remained open for many days.
+        const sessionRes = await authAPI.getMe();
+        if (sessionRes?.token) localStorage.setItem('reviewly_token', sessionRes.token);
+
         let examRes;
         let revRes = { success: false };
 
@@ -214,6 +253,8 @@ function Exam({ isTrial = false }) {
           }
           setAnswered(answeredSet);
           setAnswers(answersMap);
+          answerSnapshotRef.current = answersMap;
+          currentIndexRef.current = data.currentIndex || 0;
           const currentAnswer = answersMap[data.currentIndex || 0];
           setSelectedOption(currentAnswer ? OPTION_LABELS.indexOf(currentAnswer) : null);
         }
@@ -242,6 +283,8 @@ function Exam({ isTrial = false }) {
           }
           setAnswered(answeredSet);
           setAnswers(answersMap);
+          answerSnapshotRef.current = answersMap;
+          currentIndexRef.current = data.currentIndex || 0;
           if (data.userAnswers && data.userAnswers[data.currentIndex || 0]) {
             const currentAnswer = data.userAnswers[data.currentIndex || 0];
             setSelectedOption(['A', 'B', 'C', 'D'].indexOf(currentAnswer));
@@ -284,7 +327,15 @@ function Exam({ isTrial = false }) {
       if (remaining <= 0) {
         setTimeUp(true);
         if (attemptId) {
-          flushPendingAnswers().then(() => api.submit(attemptId, 0).catch(() => { }));
+          setSubmitting(true);
+          setSubmitError(null);
+          flushPendingAnswers()
+            .then(() => api.submit(attemptId, 0, answerSnapshotRef.current))
+            .catch((err) => {
+              console.error('Automatic submission failed:', err);
+              setSubmitError(submissionErrorMessage(err));
+            })
+            .finally(() => setSubmitting(false));
         }
         return true;
       }
@@ -304,27 +355,27 @@ function Exam({ isTrial = false }) {
   // beforeunload: send pending answers + current remaining time via beacon (sendBeacon survives tab close)
   useEffect(() => {
     const handler = () => {
-      if (!attemptId) return;
+      if (!attemptId || fromSprint) return;
       const token = localStorage.getItem('reviewly_token');
       if (!token) return;
-      const pending = pendingAnswersRef.current;
+      const answerSnapshot = answerSnapshotRef.current;
       const liveRemaining = endTimeRef.current
         ? Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000))
         : null;
       // Skip the beacon only if there's truly nothing to persist.
-      if (Object.keys(pending).length === 0 && liveRemaining == null) return;
+      if (Object.keys(answerSnapshot).length === 0 && liveRemaining == null) return;
       const apiBase = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
       const url = `${apiBase}/${beaconPath}/attempts/${attemptId}/beacon`;
       const body = JSON.stringify({
         token,
-        answers: pending,
+        answers: answerSnapshot,
         ...(liveRemaining != null ? { remainingSeconds: liveRemaining } : {}),
       });
       navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
     };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
-  }, [attemptId, beaconPath]);
+  }, [attemptId, beaconPath, fromSprint]);
 
   // When time's up, close any other modals
   useEffect(() => {
@@ -344,20 +395,24 @@ function Exam({ isTrial = false }) {
     setSelectedOption(optionIndex);
     setAnswered((prev) => new Set(prev).add(currentIndex + 1));
     setAnswers((prev) => ({ ...prev, [currentIndex]: letter }));
+    answerSnapshotRef.current = { ...answerSnapshotRef.current, [currentIndex]: letter };
 
     if (attemptId) {
       pendingAnswersRef.current = { ...pendingAnswersRef.current, [currentIndex]: letter };
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-      debounceTimerRef.current = setTimeout(flushPendingAnswers, 10000);
+      debounceTimerRef.current = setTimeout(() => {
+        flushPendingAnswers().catch(() => {});
+      }, 10000);
     }
   }, [examFrozen, currentIndex, attemptId, flushPendingAnswers]);
 
   const handleNext = () => {
     if (examFrozen) return;
-    flushPendingAnswers();
+    flushPendingAnswers().catch(() => {});
     if (currentIndex < totalQuestions - 1) {
       setCurrentIndex((i) => i + 1);
       const nextIdx = currentIndex + 1;
+      currentIndexRef.current = nextIdx;
       const prevAnswer = answers[nextIdx];
       setSelectedOption(prevAnswer ? OPTION_LABELS.indexOf(prevAnswer) : null);
     }
@@ -365,10 +420,11 @@ function Exam({ isTrial = false }) {
 
   const handlePrev = () => {
     if (examFrozen) return;
-    flushPendingAnswers();
+    flushPendingAnswers().catch(() => {});
     if (currentIndex > 0) {
       setCurrentIndex((i) => i - 1);
       const prevIdx = currentIndex - 1;
+      currentIndexRef.current = prevIdx;
       const prevAnswer = answers[prevIdx];
       setSelectedOption(prevAnswer ? OPTION_LABELS.indexOf(prevAnswer) : null);
     }
@@ -376,9 +432,10 @@ function Exam({ isTrial = false }) {
 
   const goToQuestion = (num) => {
     if (examFrozen) return;
-    flushPendingAnswers();
+    flushPendingAnswers().catch(() => {});
     const idx = num - 1;
     setCurrentIndex(idx);
+    currentIndexRef.current = idx;
     const prevAnswer = answers[idx];
     setSelectedOption(prevAnswer ? OPTION_LABELS.indexOf(prevAnswer) : null);
   };
@@ -417,6 +474,8 @@ function Exam({ isTrial = false }) {
       await api.pause(attemptId, getRemainingSecondsNow(), currentIndex);
     } catch (err) {
       console.error('Pause failed:', err);
+      setSubmitError('We could not save your latest answers. You are still on the exam page; check your connection and try Save and Exit again.');
+      return;
     }
     setShowPauseModal(false);
     if (isTrial) {
@@ -431,6 +490,7 @@ function Exam({ isTrial = false }) {
   const handleResetExam = async () => {
     if (examFrozen || !attemptId) return;
     pendingAnswersRef.current = {};
+    answerSnapshotRef.current = {};
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
@@ -448,6 +508,7 @@ function Exam({ isTrial = false }) {
         setQuestions(data.questions);
         setTotalQuestions(data.totalQuestions);
         setCurrentIndex(0);
+        currentIndexRef.current = 0;
         setRemainingSeconds(data.remainingSeconds);
         setSelectedOption(null);
         setAnswered(new Set());
@@ -468,10 +529,11 @@ function Exam({ isTrial = false }) {
   const handleConfirmSubmit = async () => {
     if (submitting) return;
     setSubmitting(true);
+    setSubmitError(null);
     try {
       await flushPendingAnswers();
       const remaining = hasTimeLimit ? getRemainingSecondsNow() : null;
-      const res = await api.submit(attemptId, remaining, answers);
+      const res = await api.submit(attemptId, remaining, answerSnapshotRef.current);
       if (res.success) {
         if (!fromSprint) {
           trackExamCompleted(routeId, reviewer?.title, {
@@ -501,7 +563,29 @@ function Exam({ isTrial = false }) {
       }
     } catch (err) {
       console.error('Submit failed:', err);
-      setErrorMsg('Failed to submit exam');
+      // A gateway timeout or dropped response may happen after MongoDB commits.
+      // Confirm the DB-backed status before telling the user submission failed.
+      if (!fromSprint && err?.status !== 401) {
+        try {
+          const recovered = isTrial
+            ? await trialAPI.getResult(attemptId)
+            : await examAPI.getResult(attemptId);
+          const isCompleted = isTrial
+            ? recovered?.success
+            : recovered?.success && recovered?.status === 'completed';
+          if (isCompleted) {
+            setShowSubmitModal(false);
+            navigate(
+              `${resultsPath}/${attemptId}${!isTrial && fromLibrary ? '?from=library' : ''}`,
+              { state: { showLoadingFlow: true } }
+            );
+            return;
+          }
+        } catch (recoveryErr) {
+          console.error('Submission status check failed:', recoveryErr);
+        }
+      }
+      setSubmitError(submissionErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -667,6 +751,11 @@ function Exam({ isTrial = false }) {
           </div>
         }
       >
+        {submitError && (
+          <p className="font-inter text-[14px] text-[#B42318] bg-[#FEF3F2] border border-[#FECDCA] rounded-[8px] p-3 mb-3" role="alert">
+            {submitError}
+          </p>
+        )}
         {fromSprint ? (
           <>
             <p className="font-inter font-normal text-[14px] text-[#45464E] mb-3">
@@ -696,22 +785,29 @@ function Exam({ isTrial = false }) {
       {/* Time's Up modal */}
       <Modal
         isOpen={timeUp}
-        onClose={handleViewResults}
+        onClose={submitting || submitError ? () => {} : handleViewResults}
         title="Time's up"
         titleId="timeup-modal-title"
         footer={
           <button
             type="button"
-            onClick={handleViewResults}
-            className="font-inter font-bold text-[14px] text-[#421A83] py-[11.5px] px-6 rounded-[8px] bg-[#FACC15] hover:opacity-90 transition-opacity"
+            onClick={submitError ? handleConfirmSubmit : handleViewResults}
+            disabled={submitting}
+            className="font-inter font-bold text-[14px] text-[#421A83] py-[11.5px] px-6 rounded-[8px] bg-[#FACC15] hover:opacity-90 transition-opacity disabled:opacity-50"
           >
-            View Results
+            {submitting ? 'Submitting...' : (submitError ? 'Retry Submission' : 'View Results')}
           </button>
         }
       >
-        <p className="font-inter font-normal text-[14px] text-[#45464E]">
-          Your assessment time has ended. Your answers have been submitted automatically.
-        </p>
+        {submitError ? (
+          <p className="font-inter text-[14px] text-[#B42318] bg-[#FEF3F2] border border-[#FECDCA] rounded-[8px] p-3" role="alert">
+            {submitError}
+          </p>
+        ) : (
+          <p className="font-inter font-normal text-[14px] text-[#45464E]">
+            {submitting ? 'Your assessment time has ended. We are submitting your saved answers now.' : 'Your assessment time has ended. Your answers have been submitted automatically.'}
+          </p>
+        )}
         <p className="font-inter font-normal text-[14px] text-[#45464E]">
           Unanswered questions will be counted as unanswered.
         </p>
@@ -741,6 +837,19 @@ function Exam({ isTrial = false }) {
         />
       )}
       <main className="max-w-[1440px] mx-auto px-6 sm:px-8 lg:px-20 pt-[24px] pb-[40px]">
+        {submitError && !showSubmitModal && !timeUp && (
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[#FEF3F2] border border-[#FECDCA] rounded-[8px] p-3" role="alert">
+            <p className="font-inter text-[14px] text-[#B42318]">{submitError}</p>
+            <button
+              type="button"
+              onClick={handleConfirmSubmit}
+              disabled={submitting}
+              className="shrink-0 font-inter font-semibold text-[14px] text-[#421A83] py-2 px-4 rounded-[8px] bg-[#FACC15] disabled:opacity-50"
+            >
+              {submitting ? 'Retrying...' : 'Retry Submission'}
+            </button>
+          </div>
+        )}
         {/* Breadcrumbs */}
         <nav className="mb-[24px]" aria-label="Breadcrumb" data-aos="fade-up" data-aos-duration="400" data-aos-delay="0">
           {fromSprint ? (
@@ -870,8 +979,8 @@ function Exam({ isTrial = false }) {
 
             {/* Bottom actions */}
             <div className="relative pt-4 mt-4 border-t border-[#F2F4F7]">
-              <span className={`absolute -top-5 right-0 font-inter text-[13px] text-[#45464E] transition-opacity duration-200 ${saveStatus ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-                {saveStatus === 'saving' ? 'Saving...' : 'Saved ✓'}
+              <span className={`absolute -top-5 right-0 font-inter text-[13px] transition-opacity duration-200 ${saveStatus === 'error' ? 'text-[#B42318]' : 'text-[#45464E]'} ${saveStatus ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                {saveStatus === 'saving' ? 'Saving...' : (saveStatus === 'error' ? 'Save failed — retrying on submit' : 'Saved ✓')}
               </span>
 
               <div className="flex flex-col gap-3 sm:hidden">
