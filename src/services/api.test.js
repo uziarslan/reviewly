@@ -1,4 +1,4 @@
-import { apiFetch, isAuthenticationError } from './api';
+import { apiFetch, examAPI, isAuthenticationError } from './api';
 
 describe('apiFetch resilience', () => {
   beforeEach(() => {
@@ -33,5 +33,26 @@ describe('apiFetch resilience', () => {
     expect(isAuthenticationError({ status: 429 })).toBe(false);
     expect(isAuthenticationError({ status: 500 })).toBe(false);
     expect(isAuthenticationError({ status: 0 })).toBe(false);
+  });
+
+  test('sends batched saves and a complete final answer snapshot', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ success: true }),
+    });
+
+    await examAPI.saveAnswers('attempt-1', { 0: 'A', 2: 'C' }, 120, 2);
+    await examAPI.submit('attempt-1', 115, { 0: 'A', 1: 'B', 2: 'C' });
+
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
+      answers: { 0: 'A', 2: 'C' },
+      remainingSeconds: 120,
+      currentIndex: 2,
+    });
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({
+      remainingSeconds: 115,
+      answers: { 0: 'A', 1: 'B', 2: 'C' },
+    });
   });
 });
